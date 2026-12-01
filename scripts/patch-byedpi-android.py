@@ -39,7 +39,7 @@ if "#include <string.h>" not in header_text:
     if anchor not in header_text:
         raise SystemExit("Could not safely locate the standard include block in error.h.")
     header_text = header_text.replace(
-        anchor, anchor + "\\n#include <string.h>", 1
+        anchor, anchor + "\n#include <string.h>", 1
     )
     header.write_text(header_text, encoding="utf-8")
     print("Added string.h declarations for strerror/strerror_r.")
