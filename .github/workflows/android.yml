@@ -36,6 +36,9 @@ jobs:
           yes | "$SDKMANAGER" --licenses >/dev/null || true
           "$SDKMANAGER" "ndk;27.2.12479018" "cmake;3.22.1"
 
+      - name: Patch ByeDPI for Android API 21 compatibility
+        run: python3 scripts/patch-byedpi-android.py
+
       - name: Build release APK
         run: ./gradlew --no-daemon --stacktrace assembleRelease
 
