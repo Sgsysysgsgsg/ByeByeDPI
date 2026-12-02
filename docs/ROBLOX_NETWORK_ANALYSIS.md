@@ -44,3 +44,15 @@ Added `NetworkDiagnostics` as the first implementation slice:
 - Reports PASS / FAIL / INCONCLUSIVE separately with elapsed time and a plain-text report suitable for later UI/log export.
 
 This utility is deliberately not yet wired into a screen or automatic strategy switching. The next integration step is to call it from the diagnostics screen/service, persist sanitized results, and only then use measured outcomes to rank strategies. Network-change callbacks and a controlled UDP echo endpoint are also still needed before claiming game-UDP reachability.
+
+## SOCKS5 UDP relay probe (2026-12-02)
+
+Added `Socks5UdpProbe` and invoked it asynchronously after the native tunnel reports startup:
+
+- Negotiates SOCKS5 no-auth with the configured local proxy.
+- Issues the SOCKS5 `UDP ASSOCIATE` command and parses the relay endpoint.
+- Sends a DNS A query for `roblox.com` to Cloudflare DNS inside a SOCKS5 UDP datagram.
+- Waits for a response and validates the DNS transaction ID and response bit.
+- Writes a sanitized pass/fail diagnostic to Logcat under `NativeSession`.
+
+This is an end-to-end check of the SOCKS5 UDP relay, not a proof that HEV forwarded a Roblox game packet or that Roblox's dynamic UDP game endpoints are reachable. A DNS UDP failure may also reflect filtering of UDP/53 specifically. The check is diagnostic and does not prevent the app from starting.
