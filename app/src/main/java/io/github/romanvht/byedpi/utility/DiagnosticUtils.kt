@@ -68,6 +68,22 @@ object DiagnosticUtils {
             appendLine(value(context, R.string.byedpi_proxy_port_setting, port))
 
             appendLine()
+            appendLine("Roblox UDP diagnostics")
+            val udpDiagnostics = context.getSharedPreferences("roblox_diagnostics", Context.MODE_PRIVATE)
+            val udpCheckedAt = udpDiagnostics.getLong("socks5_udp_checked_at", 0L)
+            if (udpCheckedAt == 0L) {
+                appendLine("SOCKS5 UDP relay: Not tested yet")
+            } else {
+                val udpPassed = udpDiagnostics.getBoolean("socks5_udp_passed", false)
+                val udpDuration = udpDiagnostics.getLong("socks5_udp_duration_ms", 0L)
+                val udpDetail = udpDiagnostics.getString("socks5_udp_detail", "No details")
+                appendLine("SOCKS5 UDP relay: ${if (udpPassed) "PASS" else "FAIL"} (${udpDuration}ms)")
+                appendLine("SOCKS5 UDP detail: $udpDetail")
+                appendLine("Last checked: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(udpCheckedAt))}")
+            }
+            appendLine("Note: this tests UDP DNS through SOCKS5, not Roblox game UDP reachability.")
+
+            appendLine()
             appendLine(context.getString(R.string.permission_category))
             appendLine(value(
                 context,
