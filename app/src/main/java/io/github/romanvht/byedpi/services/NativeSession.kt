@@ -219,7 +219,10 @@ internal class NativeSession(
                         appendLine("  udp: udp")
                     }
                     tunnelThread = runNative("HEV") { TProxyService.startTunnel(tunnelConfig, fd.fd) }
-                    delay(100)
+                    delay(250)
+                    if (tunnelThread?.isAlive != true) {
+                        throw IOException("HEV tunnel exited during startup")
+                    }
                 }
                 if (state != EngineProtocol.STATE_STOPPING) {
                     state = EngineProtocol.STATE_RUNNING
