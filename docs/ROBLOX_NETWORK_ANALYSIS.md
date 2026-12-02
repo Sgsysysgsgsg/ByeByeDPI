@@ -31,3 +31,16 @@ This fork investigates Roblox connection failures on Android. A successful HTTP/
 
 - Roblox general connection guidance: https://en.help.roblox.com/hc/en-us/articles/203312880-General-Connection-Problems
 - Roblox firewall/router guidance: https://en.help.roblox.com/hc/en-us/articles/203312840-Firewall-and-Router-Issues
+
+
+## Diagnostics foundation (2026-12-02)
+
+Added `NetworkDiagnostics` as the first implementation slice:
+
+- Captures the active network transport (where Android exposes it), interface name, DNS resolver addresses, validated-internet state, and metered state.
+- Performs an independent hostname lookup for `roblox.com`.
+- Performs a TCP handshake check to `1.1.1.1:443`.
+- Performs a real DNS-over-UDP request/reply to the active network's first advertised resolver on port 53. A successful response proves only that this DNS UDP exchange worked; it does **not** prove Roblox's dynamic game UDP path works.
+- Reports PASS / FAIL / INCONCLUSIVE separately with elapsed time and a plain-text report suitable for later UI/log export.
+
+This utility is deliberately not yet wired into a screen or automatic strategy switching. The next integration step is to call it from the diagnostics screen/service, persist sanitized results, and only then use measured outcomes to rank strategies. Network-change callbacks and a controlled UDP echo endpoint are also still needed before claiming game-UDP reachability.
