@@ -224,6 +224,17 @@ internal class NativeSession(
                 if (state != EngineProtocol.STATE_STOPPING) {
                     state = EngineProtocol.STATE_RUNNING
                     reply(EngineProtocol.STARTED)
+
+                    // Check the actual SOCKS5 UDP ASSOCIATE relay after startup.
+                    // This is diagnostic only: it does not claim Roblox game UDP is reachable.
+                    scope.launch(Dispatchers.IO) {
+                        val probe = Socks5UdpProbe.run(config.host, config.port, 2500)
+                        if (probe.passed) {
+                            Log.i(TAG, "SOCKS5 UDP relay verified in ${probe.durationMs}ms: ${probe.detail}")
+                        } else {
+                            Log.w(TAG, "SOCKS5 UDP relay probe failed after ${probe.durationMs}ms: ${probe.detail}. Roblox UDP connectivity may still fail.")
+                        }
+                    }
                 }
             } catch (e: CancellationException) {
                 if (state != EngineProtocol.STATE_STOPPING) fail("Engine startup timed out")
