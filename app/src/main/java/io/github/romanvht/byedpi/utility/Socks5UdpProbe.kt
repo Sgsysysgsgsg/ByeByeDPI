@@ -72,7 +72,7 @@ object Socks5UdpProbe {
                     4 -> readAddress(input, 16)
                     3 -> {
                         val length = input.readUnsignedByte()
-                        val name = ByteArray(length).also(input::readFully)
+                        val name = ByteArray(length).also { input.readFully(it) }
                         InetAddress.getByName(String(name, Charsets.US_ASCII))
                     }
                     else -> throw IOException("Unsupported SOCKS5 relay address type")
