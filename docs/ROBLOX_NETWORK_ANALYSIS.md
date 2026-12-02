@@ -8,7 +8,7 @@ This fork investigates Roblox connection failures on Android. A successful HTTP/
 
 - The Android VPN routes IPv4 through the local ByeDPI SOCKS endpoint and can optionally route IPv6.
 - The HEV tunnel is configured with UDP forwarding enabled (`udp: udp`).
-- Startup currently probes the local SOCKS endpoint over TCP, then starts the tunnel and waits a fixed 100 ms. This verifies that the local SOCKS listener answers, not that Roblox UDP traffic reaches an experience server.
+- Startup probes the local SOCKS endpoint over TCP, starts the HEV tunnel, and now checks that the HEV worker thread remains alive after a short startup window. This catches an early tunnel exit, but thread liveness alone does not prove Roblox UDP traffic reaches an experience server.
 - The fork originally pinned `hev-socks5-tunnel` to commit `4d6c334` from 2026-02-06. Upstream commit `fc3f900` from 2026-11-21 fixes UDP frame allocation to use the actual SOCKS address length. This is a relevant correctness fix for a game that depends on UDP, but it is not proof that it caused the current ISP-specific failure.
 - The fork originally pinned `hufrea/byedpi` to `ba53229` from 2026-03-26. The pin is now advanced to upstream `e268477` (2026-11-04) to include intervening native-engine fixes.
 
@@ -56,3 +56,6 @@ Added `Socks5UdpProbe` and invoked it asynchronously after the native tunnel rep
 - Writes a sanitized pass/fail diagnostic to Logcat under `NativeSession`.
 
 This is an end-to-end check of the SOCKS5 UDP relay, not a proof that HEV forwarded a Roblox game packet or that Roblox's dynamic UDP game endpoints are reachable. A DNS UDP failure may also reflect filtering of UDP/53 specifically. The check is diagnostic and does not prevent the app from starting.
+
+
+The startup path now treats an HEV worker that exits during the startup window as a startup failure instead of reporting the VPN as running. The SOCKS5 UDP probe runs asynchronously afterward and is shown in the app's Diagnostics report.
