@@ -69,7 +69,7 @@ object DiagnosticUtils {
 
             appendLine()
             appendLine("Roblox UDP diagnostics")
-            val udpDiagnostics = context.getSharedPreferences("roblox_diagnostics", Context.MODE_PRIVATE)
+            val udpDiagnostics = context.getSharedPreferences("roblox_diagnostics", Context.MODE_MULTI_PROCESS)
             val udpCheckedAt = udpDiagnostics.getLong("socks5_udp_checked_at", 0L)
             if (udpCheckedAt == 0L) {
                 appendLine("SOCKS5 UDP relay: Not tested yet")
