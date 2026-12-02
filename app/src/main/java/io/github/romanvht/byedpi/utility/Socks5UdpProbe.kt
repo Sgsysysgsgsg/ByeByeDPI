@@ -68,8 +68,8 @@ object Socks5UdpProbe {
                 if (response[2].toInt() != 0) throw IOException("Invalid SOCKS5 reserved field")
 
                 val relayAddress = when (response[3].toInt() and 0xff) {
-                    1 -> ByteArray(4).also(input::readFully).let(InetAddress::getByAddress)
-                    4 -> ByteArray(16).also(input::readFully).let(InetAddress::getByAddress)
+                    1 -> readAddress(input, 4)
+                    4 -> readAddress(input, 16)
                     3 -> {
                         val length = input.readUnsignedByte()
                         val name = ByteArray(length).also(input::readFully)
@@ -112,6 +112,12 @@ object Socks5UdpProbe {
         }
     }
 
+    private fun readAddress(input: DataInputStream, length: Int): InetAddress {
+        val address = ByteArray(length)
+        input.readFully(address)
+        return InetAddress.getByAddress(address)
+    }
+
     private fun buildDnsQuery(id: Int, hostname: String): ByteArray {
         val bytes = ArrayList<Byte>(64)
         fun word(value: Int) {
@@ -124,7 +130,7 @@ object Socks5UdpProbe {
         hostname.split('.').forEach { label ->
             val encoded = label.toByteArray(Charsets.US_ASCII)
             bytes.add(encoded.size.toByte())
-            encoded.forEach(bytes::add)
+            encoded.forEach { bytes.add(it) }
         }
         bytes.add(0)
         word(1) // A
