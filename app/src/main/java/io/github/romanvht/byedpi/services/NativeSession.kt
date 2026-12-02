@@ -229,6 +229,13 @@ internal class NativeSession(
                     // This is diagnostic only: it does not claim Roblox game UDP is reachable.
                     scope.launch(Dispatchers.IO) {
                         val probe = Socks5UdpProbe.run(config.host, config.port, 2500)
+                        service.getSharedPreferences("roblox_diagnostics", 0).edit()
+                            .putBoolean("socks5_udp_passed", probe.passed)
+                            .putLong("socks5_udp_duration_ms", probe.durationMs)
+                            .putString("socks5_udp_detail", probe.detail)
+                            .putLong("socks5_udp_checked_at", System.currentTimeMillis())
+                            .apply()
+
                         if (probe.passed) {
                             Log.i(TAG, "SOCKS5 UDP relay verified in ${probe.durationMs}ms: ${probe.detail}")
                         } else {
