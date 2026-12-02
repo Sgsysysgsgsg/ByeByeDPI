@@ -40,7 +40,23 @@ jobs:
         run: python3 scripts/patch-byedpi-android.py
 
       - name: Build release APK
-        run: ./gradlew --no-daemon --stacktrace assembleRelease
+        shell: bash
+        run: |
+          # Maven Central can temporarily rate-limit GitHub-hosted runners (HTTP 429).
+          # Retry the build with backoff; Gradle keeps successfully downloaded artifacts.
+          for attempt in 1 2 3; do
+            echo "Gradle build attempt $attempt/3"
+            if ./gradlew --no-daemon --stacktrace assembleRelease; then
+              exit 0
+            fi
+            if [ "$attempt" -lt 3 ]; then
+              delay=$((attempt * 30))
+              echo "Build failed; retrying in $delay seconds..."
+              sleep "$delay"
+            fi
+          done
+          echo "Gradle build failed after 3 attempts."
+          exit 1
 
       - name: Upload APKs
         uses: actions/upload-artifact@v4
