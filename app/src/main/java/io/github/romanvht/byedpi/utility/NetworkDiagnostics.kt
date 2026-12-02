@@ -60,7 +60,7 @@ object NetworkDiagnostics {
 
     fun snapshot(context: Context): Snapshot {
         val manager = context.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
-        val network = manager.activeNetwork
+        val network = if (Build.VERSION.SDK_INT >= 23) manager.activeNetwork else null
         val capabilities = network?.let { manager.getNetworkCapabilities(it) }
         val links: LinkProperties? = network?.let { manager.getLinkProperties(it) }
         val transport = when {
@@ -152,7 +152,7 @@ object NetworkDiagnostics {
         hostname.split('.').forEach { label ->
             val bytes = label.toByteArray(Charsets.US_ASCII)
             output.add(bytes.size.toByte())
-            bytes.forEach(output::add)
+            bytes.forEach { output.add(it) }
         }
         output.add(0)
         word(1) // A
