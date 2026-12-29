@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Roblox Unblock</string>
+    <string name="notification_title">Roblox Unblock</string>
+    <string name="vpn_channel_name">Roblox Unblock</string>
+    <string name="vpn_notification_content">Roblox Unblock يعمل الآن</string>
+    <string name="vpn_connect">اتصال</string>
+    <string name="vpn_disconnect">قطع الاتصال</string>
+    <string name="vpn_connected">اتصال Roblox نشط</string>
+    <string name="vpn_disconnected">جاهز للاتصال</string>
+    <string name="title_settings">الإعدادات</string>
+    <string name="roblox_brand_title">Roblox Unblock</string>
+    <string name="roblox_brand_subtitle">أداة اتصال مخصصة للعبة Roblox</string>
+    <string name="roblox_profile_title">توجيه Roblox فقط</string>
+    <string name="roblox_profile_summary">مرور Roblox فقط عبر النفق المحلي</string>
+    <string name="roblox_profile_active">نشط</string>
+    <string name="roblox_profile_inactive">متوقف</string>
+    <string name="roblox_scope_status">يتم توجيه Roblox فقط عبر المحرك المحلي</string>
+    <string name="roblox_connection_hint">اضغط زر الطاقة للاتصال أو الفصل. باقي التطبيقات لا تمر عبر هذا النفق.</string>
+    <string name="roblox_not_installed">لعبة Roblox غير مثبتة على هذا الجهاز</string>
+    <string name="settings_unavailable">افصل الاتصال أولاً لفتح الإعدادات</string>
+</resources>
