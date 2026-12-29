@@ -8,17 +8,24 @@ import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
+import android.view.View
+import android.widget.ImageView
+import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
+import com.google.android.material.card.MaterialCardView
 import io.github.romanvht.byedpi.R
-import io.github.romanvht.byedpi.databinding.ActivityMainBinding
 import io.github.romanvht.byedpi.services.RobloxMasqueVpnService
 
 class MainActivity : AppCompatActivity() {
-    private lateinit var binding: ActivityMainBinding
+    private lateinit var statusCard: MaterialCardView
+    private lateinit var statusText: TextView
+    private lateinit var scopeText: TextView
+    private lateinit var modeState: TextView
+    private lateinit var statusIcon: ImageView
 
     private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         if (result.resultCode == RESULT_OK) startMasqueService()
@@ -36,24 +43,29 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding = ActivityMainBinding.inflate(layoutInflater)
-        setContentView(binding.root)
+        setContentView(R.layout.activity_main)
 
-        binding.statusButtonCard.setOnClickListener {
+        statusCard = findViewById(R.id.status_button_card)
+        statusText = findViewById(R.id.status_text)
+        scopeText = findViewById(R.id.proxy_address)
+        modeState = findViewById(R.id.roblox_mode_state)
+        statusIcon = findViewById(R.id.status_button_icon)
+
+        statusCard.setOnClickListener {
             val running = getSharedPreferences("roblox_masque_state", MODE_PRIVATE).getBoolean("running", false)
             if (running) stopMasqueService() else connect()
         }
-        binding.settingsButton.setOnClickListener {
+        findViewById<View>(R.id.settings_button).setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Roblox Unblock")
+                .setTitle(R.string.app_name)
                 .setMessage("Cloudflare WARP MASQUE routes Roblox only. Other apps stay on your normal connection. WARP selects its network location automatically.")
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
         }
-        binding.editorButton.visibility = android.view.View.GONE
-        binding.testProxyButton.visibility = android.view.View.GONE
-        binding.domainListsButton.visibility = android.view.View.GONE
-        binding.strategyButton.visibility = android.view.View.GONE
+        findViewById<View>(R.id.editor_button).visibility = View.GONE
+        findViewById<View>(R.id.test_proxy_button).visibility = View.GONE
+        findViewById<View>(R.id.domain_lists_button).visibility = View.GONE
+        findViewById<View>(R.id.strategy_button).visibility = View.GONE
 
         val filter = IntentFilter(RobloxMasqueVpnService.ACTION_STATE)
         if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
@@ -75,9 +87,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun startMasqueService() {
-        val intent = Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START)
+        val intent = Intent(this, io.github.romanvht.byedpi.services.RobloxMasqueVpnService::class.java)
+            .setAction(RobloxMasqueVpnService.ACTION_START)
         ContextCompat.startForegroundService(this, intent)
-        binding.statusText.setText(R.string.vpn_disconnected)
+        statusText.setText(R.string.vpn_disconnected)
     }
 
     private fun stopMasqueService() {
@@ -86,17 +99,18 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun renderState(connected: Boolean) {
-        binding.statusText.setText(if (connected) R.string.vpn_connected else R.string.vpn_disconnected)
-        binding.proxyAddress.setText(R.string.roblox_scope_status)
-        binding.robloxModeState.setText(if (connected) R.string.roblox_profile_active else R.string.roblox_profile_inactive)
-        binding.statusButtonIcon.setImageResource(R.drawable.ic_power)
-        val color = if (connected) 0xFF167C75.toInt() else 0xFF263C55.toInt()
-        binding.statusButtonCard.setCardBackgroundColor(color)
+        statusText.setText(if (connected) R.string.vpn_connected else R.string.vpn_disconnected)
+        scopeText.setText(R.string.roblox_scope_status)
+        modeState.setText(if (connected) R.string.roblox_profile_active else R.string.roblox_profile_inactive)
+        statusIcon.setImageResource(R.drawable.ic_power)
+        statusCard.setCardBackgroundColor(if (connected) 0xFF167C75.toInt() else 0xFF263C55.toInt())
     }
 
     override fun onResume() {
         super.onResume()
-        renderState(getSharedPreferences("roblox_masque_state", MODE_PRIVATE).getBoolean("running", false))
+        if (::statusText.isInitialized) {
+            renderState(getSharedPreferences("roblox_masque_state", MODE_PRIVATE).getBoolean("running", false))
+        }
     }
 
     override fun onDestroy() {
