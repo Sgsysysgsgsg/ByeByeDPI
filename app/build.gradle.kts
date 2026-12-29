@@ -62,6 +62,13 @@ android {
         }
     }
 
+    sourceSets {
+        getByName("main") {
+            // Package the pinned Mirrly WARP MASQUE JNI library for each supported ABI.
+            jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
+        }
+    }
+
     // https://android.izzysoft.de/articles/named/iod-scan-apkchecks?lang=en#blobs
     dependenciesInfo {
         // Disables dependency metadata when building APKs.

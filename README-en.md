@@ -2,7 +2,7 @@
   <p>
     <img src="https://github.com/romanvht/ByeDPIAndroid/raw/master/.github/images/app.svg" alt="Логотип ByeDPI" width="200" />
   </p>
-  <h1>ByeByeDPI Android</h1>
+  <h1>Roblox Unblock</h1>
   <p>
     <a href="README.md">Русский</a> |
     English |
@@ -16,7 +16,7 @@
   </p>
 </div>
 
-An Android application that runs ByeDPI locally and redirects all traffic through it.
+An Android app dedicated to Roblox. It uses the local ByeDPI + HEV engine and Android per-app VPN routing so only the Roblox Android package is sent through the local processing path.
 
 For stable operation, you may need to adjust the settings. More information about the available options can be found in the [ByeDPI documentation](https://github.com/hufrea/byedpi/blob/main/README.md).
 
@@ -41,6 +41,19 @@ https://byebyedpi.xyz
 * It is recommended to connect to the VPN once in order to accept the permission request.
 * After that, the application will automatically start the service when the device boots, depending on the selected mode: VPN or Proxy.
 * Comprehensive community guide: [ByeByeDPI-Manual](https://byebyedpi.xyz)
+
+## Roblox-only routing (experimental)
+
+Roblox Unblock now enforces a Roblox-only profile at both the app entry point and native engine configuration. It:
+
+- switches the app to Android's local `VpnService` routing mode;
+- allowlists only the Roblox Android package (`com.roblox.client`);
+- keeps the existing ByeDPI and HEV SOCKS5 tunnel components in use;
+- stores the previous routing mode and app-filter selection for a future explicit restore path.
+
+**This is not a remote VPN.** It does not connect to a VPN server, proxy provider, or Cloudflare; it does not encrypt traffic to a remote gateway or change the public IP address. Android may still display the VPN key icon because the app uses the local `VpnService` API to obtain a TUN interface.
+
+The profile is an experimental routing preset, not a guaranteed Roblox unblocking solution. ByeDPI's DPI techniques mainly affect supported TCP flows; Roblox gameplay, voice, and chat can use different services and transports. The profile cannot override account, age, privacy, regional, or service-side restrictions. Performance and battery use must be measured on real devices and networks before calling the profile production-ready.
 
 ### Building
 

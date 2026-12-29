@@ -20,6 +20,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.core.ByeDpiProxyCmdPreferences
 import io.github.romanvht.byedpi.core.ByeDpiProxyPreferences
 import io.github.romanvht.byedpi.core.ByeDpiProxyUIPreferences
@@ -44,6 +45,8 @@ internal class NativeEngine(
         private const val TAG = "NativeEngine"
 
         fun configuration(context: Context): Configuration {
+            check(RobloxProfile.isInstalled(context)) { context.getString(R.string.roblox_not_installed) }
+            RobloxProfile.enforce(context)
             val preferences = context.getPreferences()
             val proxy = ByeDpiProxyPreferences.fromSharedPreferences(preferences, context)
             val args = when (proxy) {

@@ -1,12 +1,12 @@
 <resources>
     <string name="byedpi_docs">https://github.com/hufrea/byedpi/blob/main/README.md</string>
-    <string name="app_name">ByeByeDPI</string>
+    <string name="app_name">Roblox Unblock</string>
     <string name="cmd_documentation">Документация ByeDPI</string>
     <string name="toggle_connect">Вкл/Выкл</string>
     <string name="vpn_connect">Подключить</string>
     <string name="vpn_disconnect">Отключить</string>
-    <string name="vpn_connected">Подключено (VPN)</string>
-    <string name="vpn_disconnected">Отключено (VPN)</string>
+    <string name="vpn_connected">Roblox route active</string>
+    <string name="vpn_disconnected">Ready to connect</string>
     <string name="proxy_up">Подключено (Proxy)</string>
     <string name="proxy_down">Отключено (Proxy)</string>
     <string name="proxy_start">Старт</string>
@@ -18,7 +18,7 @@
     <string name="open_editor">Редактор</string>
     <string name="settings">Настройки</string>
     <string name="vpn_permission_denied">Нет разрешения на активацию VPN</string>
-    <string name="service_restart">Сервис перезапущен с новыми параметрами</string>
+    <string name="service_restart">Roblox connection restarted</string>
     <string name="settings_unavailable">Сначала отключитесь, чтобы зайти в настройки</string>
     <string name="title_settings">Настройки</string>
     <string name="save_logs">Сохранить логи</string>
@@ -38,7 +38,7 @@
     <string name="theme_settings">Тема</string>
     <string name="mode_setting">Режим</string>
     <string name="dbs_ip_setting">DNS</string>
-    <string name="byedpi_version">ByeDPI</string>
+    <string name="byedpi_version">Roblox Unblock</string>
     <string name="bye_dpi_proxy_ip_setting">Прослушиваемый IP</string>
     <string name="byedpi_proxy_port_setting">Порт</string>
     <string name="byedpi_max_connections_setting">Максимальное к-во подключений</string>
@@ -55,17 +55,17 @@
     <string name="byedpi_tlsrec_enabled_setting">Разделить TLS запись</string>
     <string name="byedpi_tlsrec_position_setting">Позиция разделения TLS записи</string>
     <string name="byedpi_tlsrec_at_sni_setting">Разделить TLS запись в SNI</string>
-    <string name="version">ByeByeDPI</string>
+    <string name="version">Roblox Unblock</string>
     <string name="source_code_link">Исходный код</string>
     <string name="byedpi_readme_link">Что все это значит?</string>
     <string name="failed_to_start">Не удалось запустить %1$s</string>
-    <string name="vpn_channel_name">VPN</string>
+    <string name="vpn_channel_name">Roblox Unblock</string>
     <string name="proxy_channel_name">Прокси</string>
-    <string name="notification_title">ByeByeDPI</string>
-    <string name="vpn_notification_content">VPN работает</string>
+    <string name="notification_title">Roblox Unblock</string>
+    <string name="vpn_notification_content">Roblox Unblock is active</string>
     <string name="proxy_notification_content">Прокси работает</string>
     <string name="general_category">Общие</string>
-    <string name="byedpi_category">ByeDPI</string>
+    <string name="byedpi_category">Roblox engine</string>
     <string name="about_category">О программе</string>
     <string name="command_line_editor">Редактор командной строки</string>
     <string name="ui_editor">Стандартный редактор</string>
@@ -242,4 +242,16 @@
     <string name="file_picker_unavailable">На устройстве отсутствует системный выбор файлов. Для продолжения предоставьте приложению доступ к файлам.</string>
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
+
+    <string name="roblox_profile_title">Roblox-only routing</string>
+    <string name="roblox_profile_summary">Only Roblox traffic uses this local tunnel</string>
+    <string name="roblox_profile_active">ACTIVE</string>
+    <string name="roblox_profile_inactive">OFF</string>
+    <string name="roblox_profile_applied">Roblox-only routing enabled</string>
+    <string name="roblox_profile_restored">Previous routing settings restored</string>
+    <string name="roblox_not_installed">Roblox is not installed on this device</string>
+    <string name="roblox_brand_title">Roblox Unblock</string>
+    <string name="roblox_brand_subtitle">A focused connection tool for Roblox</string>
+    <string name="roblox_scope_status">Only Roblox is routed through the local engine</string>
+    <string name="roblox_connection_hint">Tap the power button to connect or disconnect. Other apps stay outside this tunnel.</string>
 </resources>

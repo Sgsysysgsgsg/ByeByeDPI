@@ -27,7 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.databinding.ActivityMainBinding
-import io.github.romanvht.byedpi.services.ServiceManager
+import io.github.romanvht.byedpi.services.RobloxMasqueVpnService
 import io.github.romanvht.byedpi.services.TestService
 import io.github.romanvht.byedpi.services.appStatus
 import io.github.romanvht.byedpi.utility.*
@@ -60,7 +60,7 @@ class MainActivity : BaseActivity() {
     private val vpnRegister =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
-                ServiceManager.start(this, Mode.VPN)
+                ContextCompat.startForegroundService(this, Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START))
             } else {
                 Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
                 updateStatus()
@@ -144,7 +144,6 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ServiceManager.refresh(this)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -204,7 +203,7 @@ class MainActivity : BaseActivity() {
         }
 
         binding.editorButton.setOnClickListener {
-            val useCmdSettings = getPreferences().getCmdEnable()
+            val useCmdSettings = false
 
             if (!useCmdSettings && appStatus.first == AppStatus.Running) {
                 Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
@@ -246,9 +245,15 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        ServiceManager.refresh(this)
+        val masqueRunning = getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
+            .getBoolean("running", false)
+        setStatus(if (masqueRunning) AppStatus.Running else AppStatus.Halted, Mode.VPN)
         updateStatus()
         updateStrategyButton()
+        binding.robloxModeState?.setText(
+            if (RobloxProfile.isEnabled(this)) R.string.roblox_profile_active
+            else R.string.roblox_profile_inactive
+        )
     }
 
     override fun onDestroy() {
@@ -293,7 +298,7 @@ class MainActivity : BaseActivity() {
                 lifecycleScope.launch {
                     try {
                         TestService.awaitStopped()
-                        ServiceManager.waitStop()
+                        stopService(Intent(this@MainActivity, RobloxMasqueVpnService::class.java))
                     } catch (exception: Exception) {
                         Log.e(TAG, "Failed to stop service before closing", exception)
                         return@launch
@@ -344,26 +349,26 @@ class MainActivity : BaseActivity() {
     }
 
     private fun start() {
+        if (!RobloxProfile.isInstalled(this)) {
+            Toast.makeText(this, R.string.roblox_not_installed, Toast.LENGTH_LONG).show()
+            return
+        }
+        RobloxProfile.enforce(this)
+        binding.robloxModeState?.setText(R.string.roblox_profile_active)
         if (TestService.isRunning) {
             Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
-        when (getPreferences().mode()) {
-            Mode.VPN -> {
-                val intentPrepare = VpnService.prepare(this)
-                if (intentPrepare != null) {
-                    vpnRegister.launch(intentPrepare)
-                } else {
-                    ServiceManager.start(this, Mode.VPN)
-                }
-            }
-
-            Mode.Proxy -> ServiceManager.start(this, Mode.Proxy)
+        val intentPrepare = VpnService.prepare(this)
+        if (intentPrepare != null) {
+            vpnRegister.launch(intentPrepare)
+        } else {
+            ContextCompat.startForegroundService(this, Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START))
         }
     }
 
     private fun stop() {
-        ServiceManager.stop()
+        startService(Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_STOP))
     }
 
     private fun updateStatus() {
@@ -371,10 +376,7 @@ class MainActivity : BaseActivity() {
 
         Log.i(TAG, "Updating status: $status, $mode")
 
-        val preferences = getPreferences()
-        val (ip, port) = preferences.getProxyIpAndPort()
-
-        binding.proxyAddress.text = getString(R.string.proxy_address, ip, port)
+        binding.proxyAddress.setText(R.string.roblox_scope_status)
 
         when (status) {
             AppStatus.Halted -> {
@@ -383,15 +385,7 @@ class MainActivity : BaseActivity() {
                 binding.statusButtonCard.setCardBackgroundColor(typedValue.data)
                 binding.statusButtonIcon.clearColorFilter()
 
-                when (preferences.mode()) {
-                    Mode.VPN -> {
-                        binding.statusText.setText(R.string.vpn_disconnected)
-                    }
-
-                    Mode.Proxy -> {
-                        binding.statusText.setText(R.string.proxy_down)
-                    }
-                }
+                binding.statusText.setText(R.string.vpn_disconnected)
             }
 
             AppStatus.Running -> {
@@ -428,16 +422,22 @@ class MainActivity : BaseActivity() {
         val matched = pinned.find { it.text == currentCmdArgs }
         val name = matched?.name?.takeIf { it.isNotBlank() }
 
+        // The strategy controls are hidden placeholders in the Roblox-only layout.
+        // Resolve their concrete TextViews at runtime because layout variants use
+        // different view types for these legacy IDs.
+        val strategyNameView = binding.root.findViewById<android.widget.TextView>(R.id.strategy_button_name)
+        val strategyTextView = binding.root.findViewById<android.widget.TextView>(R.id.strategy_button_text)
+
         if (name != null) {
-            binding.strategyButtonName.text = name
-            binding.strategyButtonName.visibility = View.VISIBLE
-            binding.strategyButtonText.maxLines = 1
+            strategyNameView?.text = name
+            strategyNameView?.visibility = View.VISIBLE
+            strategyTextView?.maxLines = 1
         } else {
-            binding.strategyButtonName.visibility = View.GONE
-            binding.strategyButtonText.maxLines = 2
+            strategyNameView?.visibility = View.GONE
+            strategyTextView?.maxLines = 2
         }
 
-        binding.strategyButtonText.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
+        strategyTextView?.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
         binding.strategyButton.visibility = View.VISIBLE
     }
 
@@ -516,8 +516,7 @@ class MainActivity : BaseActivity() {
                 return
             }
 
-            ServiceManager.restart(this, mode)
-            Toast.makeText(this, R.string.service_restart, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
 
