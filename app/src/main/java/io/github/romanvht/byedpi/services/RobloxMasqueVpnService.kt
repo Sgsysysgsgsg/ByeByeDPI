@@ -208,7 +208,13 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
         }
     }
 
-    private fun broadcastState(running: Boolean, error: String?) {\n        setMasqueRunning(running)\n        sendBroadcast(Intent(ACTION_STATE).setPackage(packageName)\n            .putExtra(EXTRA_RUNNING, running).putExtra(EXTRA_ERROR, error))\n    }\n\n    private fun stopTunnel() {
+    private fun broadcastState(running: Boolean, error: String?) {
+        setMasqueRunning(running)
+        sendBroadcast(Intent(ACTION_STATE).setPackage(packageName)
+            .putExtra(EXTRA_RUNNING, running).putExtra(EXTRA_ERROR, error))
+    }
+
+    private fun stopTunnel() {
         startup?.cancel()
         telemetry?.cancel()
         stopNativeAndTun()
@@ -225,7 +231,12 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
         stopSelf()
     }
 
-    private fun setMasqueRunning(running: Boolean) {\n        getSharedPreferences("roblox_masque_state", MODE_PRIVATE)\n            .edit().putBoolean("running", running).apply()\n    }\n\n    private fun stopNativeAndTun() {
+    private fun setMasqueRunning(running: Boolean) {
+        getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
+            .edit().putBoolean("running", running).apply()
+    }
+
+    private fun stopNativeAndTun() {
         engineStarted.set(false)
         runCatching { MasqueNativeEngine.nativeStopSession() }
         runCatching { tun?.close() }

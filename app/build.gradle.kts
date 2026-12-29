@@ -57,7 +57,16 @@ android {
 
     sourceSets {
         getByName("main") {
-            // Compile only the Roblox Unblock app and the MASQUE engine bridge.\n            java.include(\n                "io/github/romanvht/byedpi/activities/MainActivity.kt",\n                "io/github/romanvht/byedpi/services/RobloxMasqueVpnService.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueIdentityStore.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueNativeEngine.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueRoutePlanner.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueSocketBinding.kt"\n            )\n            jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
+            // Compile only the Roblox Unblock app and the MASQUE engine bridge.
+            java.include(
+                "io/github/romanvht/byedpi/activities/MainActivity.kt",
+                "io/github/romanvht/byedpi/services/RobloxMasqueVpnService.kt",
+                "com/mirrly/tgproxy/service/masque/MasqueIdentityStore.kt",
+                "com/mirrly/tgproxy/service/masque/MasqueNativeEngine.kt",
+                "com/mirrly/tgproxy/service/masque/MasqueRoutePlanner.kt",
+                "com/mirrly/tgproxy/service/masque/MasqueSocketBinding.kt"
+            )
+            jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
         }
     }
 
