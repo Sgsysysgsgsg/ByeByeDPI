@@ -79,6 +79,15 @@
             android:label="@string/title_settings"
             android:exported="false"/>
 
+        <service
+            android:name=".services.RobloxMasqueVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE"
+            android:foregroundServiceType="systemExempted"
+            android:exported="false">
+            <intent-filter><action android:name="android.net.VpnService" /></intent-filter>
+            <meta-data android:name="android.net.VpnService.SUPPORTS_ALWAYS_ON" android:value="false" />
+        </service>
+
         <service android:name=".services.ByeDpiVpnService"
             android:process=":native"
             android:permission="android.permission.BIND_VPN_SERVICE"

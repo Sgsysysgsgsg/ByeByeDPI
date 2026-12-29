@@ -27,6 +27,7 @@ import androidx.lifecycle.lifecycleScope
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.databinding.ActivityMainBinding
+import io.github.romanvht.byedpi.services.RobloxMasqueVpnService
 import io.github.romanvht.byedpi.services.ServiceManager
 import io.github.romanvht.byedpi.services.TestService
 import io.github.romanvht.byedpi.services.appStatus
@@ -60,7 +61,7 @@ class MainActivity : BaseActivity() {
     private val vpnRegister =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
             if (it.resultCode == RESULT_OK) {
-                ServiceManager.start(this, Mode.VPN)
+                ContextCompat.startForegroundService(this, Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START))
             } else {
                 Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
                 updateStatus()
@@ -367,7 +368,7 @@ class MainActivity : BaseActivity() {
     }
 
     private fun stop() {
-        ServiceManager.stop()
+        startService(Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_STOP))
     }
 
     private fun updateStatus() {
