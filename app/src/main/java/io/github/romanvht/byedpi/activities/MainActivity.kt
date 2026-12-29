@@ -36,7 +36,9 @@ class MainActivity : AppCompatActivity() {
         override fun onReceive(context: Context?, intent: Intent?) {
             val running = intent?.getBooleanExtra(RobloxMasqueVpnService.EXTRA_RUNNING, false) ?: false
             val error = intent?.getStringExtra(RobloxMasqueVpnService.EXTRA_ERROR)
+            val launchRoblox = intent?.getBooleanExtra(RobloxMasqueVpnService.EXTRA_LAUNCH_ROBLOX, false) ?: false
             renderState(running)
+            if (running && launchRoblox) openRoblox()
             if (!error.isNullOrBlank()) Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
         }
     }
@@ -91,6 +93,20 @@ class MainActivity : AppCompatActivity() {
             .setAction(RobloxMasqueVpnService.ACTION_START)
         ContextCompat.startForegroundService(this, intent)
         statusText.setText(R.string.vpn_disconnected)
+    }
+
+    private fun openRoblox() {
+        val launchIntent = packageManager.getLaunchIntentForPackage("com.roblox.client")
+        if (launchIntent == null) {
+            Toast.makeText(this, R.string.roblox_not_installed, Toast.LENGTH_LONG).show()
+            return
+        }
+        launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
+        try {
+            startActivity(launchIntent)
+        } catch (error: Exception) {
+            Toast.makeText(this, "WARP connected, but Roblox could not be opened: ${error.localizedMessage}", Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun stopMasqueService() {
