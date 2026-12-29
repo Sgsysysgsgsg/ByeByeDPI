@@ -42,6 +42,19 @@ https://byebyedpi.xyz
 * After that, the application will automatically start the service when the device boots, depending on the selected mode: VPN or Proxy.
 * Comprehensive community guide: [ByeByeDPI-Manual](https://byebyedpi.xyz)
 
+## Roblox local profile (experimental)
+
+The experimental Roblox profile is a convenience preset for the existing on-device engine. It:
+
+- switches the app to Android's local `VpnService` routing mode;
+- allowlists only the Roblox Android package (`com.roblox.client`);
+- keeps the existing ByeDPI and HEV SOCKS5 tunnel components in use;
+- stores and restores the previous routing mode and app-filter selection when toggled off.
+
+**This is not a remote VPN.** It does not connect to a VPN server, proxy provider, or Cloudflare; it does not encrypt traffic to a remote gateway or change the public IP address. Android may still display the VPN key icon because the app uses the local `VpnService` API to obtain a TUN interface.
+
+The profile is an experimental routing preset, not a guaranteed Roblox unblocking solution. ByeDPI's DPI techniques mainly affect supported TCP flows; Roblox gameplay, voice, and chat can use different services and transports. The profile cannot override account, age, privacy, regional, or service-side restrictions. Performance and battery use must be measured on real devices and networks before calling the profile production-ready.
+
 ### Building
 
 1. Clone the repository with its submodules:
