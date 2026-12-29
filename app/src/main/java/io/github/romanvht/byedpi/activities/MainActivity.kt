@@ -149,6 +149,7 @@ class MainActivity : BaseActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setupToolbar()
+        binding.toolbar.title = getString(R.string.app_name)
 
         historyUtils = HistoryUtils(this)
 
@@ -203,36 +204,8 @@ class MainActivity : BaseActivity() {
             startActivity(intent)
         }
 
-        binding.robloxModeButton.setOnClickListener {
-            if (TestService.isRunning) {
-                Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (RobloxProfile.isEnabled(this)) {
-                RobloxProfile.restore(this)
-                binding.robloxModeState.setText(R.string.roblox_profile_inactive)
-                Toast.makeText(this, R.string.roblox_profile_restored, Toast.LENGTH_SHORT).show()
-            } else {
-                if (!RobloxProfile.isInstalled(this)) {
-                    Toast.makeText(this, R.string.roblox_not_installed, Toast.LENGTH_LONG).show()
-                    return@setOnClickListener
-                }
-                RobloxProfile.apply(this)
-                binding.robloxModeState.setText(R.string.roblox_profile_active)
-                Toast.makeText(this, R.string.roblox_profile_applied, Toast.LENGTH_SHORT).show()
-            }
-
-            if (appStatus.first == AppStatus.Running) {
-                ServiceManager.stop()
-                binding.root.postDelayed({ start() }, 700)
-            } else {
-                start()
-            }
-        }
-
         binding.editorButton.setOnClickListener {
-            val useCmdSettings = getPreferences().getCmdEnable()
+            val useCmdSettings = false
 
             if (!useCmdSettings && appStatus.first == AppStatus.Running) {
                 Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
@@ -376,11 +349,17 @@ class MainActivity : BaseActivity() {
     }
 
     private fun start() {
+        if (!RobloxProfile.isInstalled(this)) {
+            Toast.makeText(this, R.string.roblox_not_installed, Toast.LENGTH_LONG).show()
+            return
+        }
+        RobloxProfile.enforce(this)
+        binding.robloxModeState.setText(R.string.roblox_profile_active)
         if (TestService.isRunning) {
             Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
-        when (getPreferences().mode()) {
+        when (Mode.VPN) {
             Mode.VPN -> {
                 val intentPrepare = VpnService.prepare(this)
                 if (intentPrepare != null) {
@@ -406,7 +385,7 @@ class MainActivity : BaseActivity() {
         val preferences = getPreferences()
         val (ip, port) = preferences.getProxyIpAndPort()
 
-        binding.proxyAddress.text = getString(R.string.proxy_address, ip, port)
+        binding.proxyAddress.setText(R.string.roblox_scope_status)
 
         when (status) {
             AppStatus.Halted -> {
