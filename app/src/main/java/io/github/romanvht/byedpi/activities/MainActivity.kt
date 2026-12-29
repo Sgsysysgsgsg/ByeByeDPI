@@ -277,6 +277,10 @@ class MainActivity : BaseActivity() {
         ServiceManager.refresh(this)
         updateStatus()
         updateStrategyButton()
+        binding.robloxModeState.setText(
+            if (RobloxProfile.isEnabled(this)) R.string.roblox_profile_active
+            else R.string.roblox_profile_inactive
+        )
     }
 
     override fun onDestroy() {
