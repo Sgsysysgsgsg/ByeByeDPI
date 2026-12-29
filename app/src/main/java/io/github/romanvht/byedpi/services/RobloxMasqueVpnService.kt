@@ -18,7 +18,6 @@ import com.mirrly.tgproxy.service.masque.MasqueServiceCallback
 import com.mirrly.tgproxy.service.masque.MasqueSocketBinder
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.activities.MainActivity
-import io.github.romanvht.byedpi.data.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -42,6 +41,9 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
         private const val NOTIFICATION_ID = 4102
         const val ACTION_START = "io.github.romanvht.byedpi.masque.START"
         const val ACTION_STOP = "io.github.romanvht.byedpi.masque.STOP"
+        const val ACTION_STATE = "com.eyad.robloxunblock.STATE"
+        const val EXTRA_RUNNING = "running"
+        const val EXTRA_ERROR = "error"
         private const val ROBLOX_PACKAGE = "com.roblox.client"
     }
 
@@ -175,8 +177,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
                                 if (!connected) {
                                     connected = true
                                     setMasqueRunning(true)
-                                    setStatus(AppStatus.Running, Mode.VPN)
-                                    sendStatus(STARTED_BROADCAST)
+                                    broadcastState(true, null)
                                 }
                                 promoteForeground("WARP MASQUE connected • Roblox only")
                             }
@@ -201,25 +202,17 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
             Log.e(TAG, "WARP MASQUE startup failed", t)
             stopNativeAndTun()
             setMasqueRunning(false)
-            setStatus(AppStatus.Halted, Mode.VPN)
-            sendStatus(FAILED_BROADCAST)
+            broadcastState(false, t.message ?: "WARP startup failed")
             stopForeground(true)
             stopSelf()
         }
     }
 
-    private fun sendStatus(action: String) {
-        val sender = io.github.romanvht.byedpi.data.Sender.VPN.ordinal
-        sendBroadcast(Intent(action).setPackage(packageName).putExtra(io.github.romanvht.byedpi.data.SENDER, sender))
-    }
-
-    private fun stopTunnel() {
+    private fun broadcastState(running: Boolean, error: String?) {\n        setMasqueRunning(running)\n        sendBroadcast(Intent(ACTION_STATE).setPackage(packageName)\n            .putExtra(EXTRA_RUNNING, running).putExtra(EXTRA_ERROR, error))\n    }\n\n    private fun stopTunnel() {
         startup?.cancel()
         telemetry?.cancel()
         stopNativeAndTun()
-        setMasqueRunning(false)
-        setStatus(AppStatus.Halted, Mode.VPN)
-        sendStatus(STOPPED_BROADCAST)
+        broadcastState(false, null)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
     }
@@ -227,19 +220,12 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
     private fun failTunnel(error: Throwable) {
         Log.e(TAG, "WARP tunnel stopped", error)
         stopNativeAndTun()
-        setMasqueRunning(false)
-        setStatus(AppStatus.Halted, Mode.VPN)
-        sendStatus(FAILED_BROADCAST)
+        broadcastState(false, error.message ?: "WARP tunnel failed")
         stopForeground(true)
         stopSelf()
     }
 
-    private fun setMasqueRunning(running: Boolean) {
-        getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
-            .edit().putBoolean("running", running).apply()
-    }
-
-    private fun stopNativeAndTun() {
+    private fun setMasqueRunning(running: Boolean) {\n        getSharedPreferences("roblox_masque_state", MODE_PRIVATE)\n            .edit().putBoolean("running", running).apply()\n    }\n\n    private fun stopNativeAndTun() {
         engineStarted.set(false)
         runCatching { MasqueNativeEngine.nativeStopSession() }
         runCatching { tun?.close() }
@@ -253,7 +239,6 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
     override fun onDestroy() {
         destroyed.set(true)
         setMasqueRunning(false)
-        setStatus(AppStatus.Halted, Mode.VPN)
         startup?.cancel()
         telemetry?.cancel()
         stopNativeAndTun()

@@ -57,8 +57,7 @@ android {
 
     sourceSets {
         getByName("main") {
-            // Package the pinned Mirrly WARP MASQUE JNI library for each supported ABI.
-            jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
+            // Compile only the Roblox Unblock app and the MASQUE engine bridge.\n            java.include(\n                "io/github/romanvht/byedpi/activities/MainActivity.kt",\n                "io/github/romanvht/byedpi/services/RobloxMasqueVpnService.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueIdentityStore.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueNativeEngine.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueRoutePlanner.kt",\n                "com/mirrly/tgproxy/service/masque/MasqueSocketBinding.kt"\n            )\n            jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
         }
     }
 

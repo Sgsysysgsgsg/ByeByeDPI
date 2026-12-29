@@ -1,415 +1,106 @@
 package io.github.romanvht.byedpi.activities
 
-import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.net.VpnService
 import android.os.Build
 import android.os.Bundle
-import android.util.Log
-import android.view.Menu
-import android.view.MenuItem
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.ListView
-import android.widget.ScrollView
-import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
-import androidx.core.content.edit
-import androidx.lifecycle.lifecycleScope
 import io.github.romanvht.byedpi.R
-import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.databinding.ActivityMainBinding
 import io.github.romanvht.byedpi.services.RobloxMasqueVpnService
-import io.github.romanvht.byedpi.services.appStatus
-import io.github.romanvht.byedpi.utility.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import java.io.File
-import kotlin.system.exitProcess
 
-class MainActivity : BaseActivity() {
+class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
-    private lateinit var historyUtils: HistoryUtils
 
-    companion object {
-        private val TAG: String = MainActivity::class.java.simpleName
-        private const val BATTERY_OPTIMIZATION_REQUESTED = "battery_optimization_requested"
-
-        private fun collectLogs(): String? {
-            return try {
-                val process = Runtime.getRuntime().exec("logcat *:D -d")
-                process.inputStream.bufferedReader().use { reader ->
-                    reader.readText()
-                }
-            } catch (exception: Exception) {
-                Log.e(TAG, "Failed to collect logs", exception)
-                null
-            }
-        }
+    private val vpnPermission = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        if (result.resultCode == RESULT_OK) startMasqueService()
+        else Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
     }
 
-    private val vpnRegister =
-        registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-            if (it.resultCode == RESULT_OK) {
-                ContextCompat.startForegroundService(this, Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START))
-            } else {
-                Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
-                updateStatus()
-            }
-        }
-
-    private val logsRegister = registerForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-        ::handleLogsFileResult
-    )
-
-    private fun handleLogsFileResult(result: ActivityResult) {
-        if (result.resultCode != RESULT_OK) return
-        val data = result.data ?: return
-        val uri = data.data
-        val path = data.getStringExtra(FileActivity.EXTRA_PATH)
-        val file = if (path == null) null else File(path)
-        if (uri == null && file == null) return
-
-        lifecycleScope.launch(Dispatchers.IO) {
-            val logs = collectLogs()
-            if (logs == null) {
-                runOnUiThread {
-                    Toast.makeText(this@MainActivity, R.string.logs_failed, Toast.LENGTH_SHORT).show()
-                }
-                return@launch
-            }
-
-            try {
-                val outputStream = when {
-                    uri != null -> contentResolver.openOutputStream(uri)
-                    file != null -> file.outputStream()
-                    else -> null
-                }
-                if (outputStream == null) {
-                    Log.e(TAG, "Failed to open output stream")
-                } else {
-                    outputStream.use { stream ->
-                        stream.write(logs.toByteArray())
-                    }
-                }
-            } catch (exception: Exception) {
-                Log.e(TAG, "Failed to save logs", exception)
-            }
-        }
-    }
-
-    private val receiver = object : BroadcastReceiver() {
+    private val stateReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            Log.d(TAG, "Received intent: ${intent?.action}")
-
-            if (intent == null) {
-                Log.w(TAG, "Received null intent")
-                return
-            }
-
-            val senderOrd = intent.getIntExtra(SENDER, -1)
-            val sender = Sender.entries.getOrNull(senderOrd)
-            if (sender == null) {
-                Log.w(TAG, "Received intent with unknown sender: $senderOrd")
-                return
-            }
-
-            when (val action = intent.action) {
-                STARTED_BROADCAST,
-                STOPPED_BROADCAST -> updateStatus()
-
-                FAILED_BROADCAST -> {
-                    Toast.makeText(
-                        context,
-                        getString(R.string.failed_to_start, sender.name),
-                        Toast.LENGTH_SHORT,
-                    ).show()
-                    updateStatus()
-                }
-
-                else -> Log.w(TAG, "Unknown action: $action")
-            }
+            val running = intent?.getBooleanExtra(RobloxMasqueVpnService.EXTRA_RUNNING, false) ?: false
+            val error = intent?.getStringExtra(RobloxMasqueVpnService.EXTRA_ERROR)
+            renderState(running)
+            if (!error.isNullOrBlank()) Toast.makeText(this@MainActivity, error, Toast.LENGTH_LONG).show()
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
-        setupToolbar()
-
-        // Legacy strategy history is not part of Roblox Unblock.
-
-        val intentFilter = IntentFilter().apply {
-            addAction(STARTED_BROADCAST)
-            addAction(STOPPED_BROADCAST)
-            addAction(FAILED_BROADCAST)
-        }
-
-        @SuppressLint("UnspecifiedRegisterReceiverFlag")
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(receiver, intentFilter, RECEIVER_EXPORTED)
-        } else {
-            registerReceiver(receiver, intentFilter)
-        }
 
         binding.statusButtonCard.setOnClickListener {
-            binding.statusButtonCard.isClickable = false
-
-            val (status, _) = appStatus
-            when (status) {
-                AppStatus.Halted -> start()
-                AppStatus.Running -> stop()
-            }
-
-            binding.statusButtonCard.postDelayed({
-                binding.statusButtonCard.isClickable = true
-            }, 1000)
+            val running = getSharedPreferences("roblox_masque_state", MODE_PRIVATE).getBoolean("running", false)
+            if (running) stopMasqueService() else connect()
         }
-
-        binding.statusButtonCard.setOnFocusChangeListener { _, hasFocus ->
-            if (hasFocus) {
-                binding.statusButtonCard.strokeWidth = 10
-                binding.statusButtonCard.strokeColor = android.graphics.Color.argb(100, 0, 0, 0)
-            } else {
-                binding.statusButtonCard.strokeWidth = 0
-            }
-        }
-
         binding.settingsButton.setOnClickListener {
-            AlertDialog.Builder(this).setTitle("Roblox Unblock")
+            AlertDialog.Builder(this)
+                .setTitle("Roblox Unblock")
                 .setMessage("Cloudflare WARP MASQUE routes Roblox only. Other apps stay on your normal connection. WARP selects its network location automatically.")
-                .setPositiveButton(android.R.string.ok, null).show()
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
         }
-        binding.editorButton.visibility = View.GONE
-        binding.testProxyButton.visibility = View.GONE
-        binding.domainListsButton.visibility = View.GONE
-        binding.strategyButton.visibility = View.GONE
+        binding.editorButton.visibility = android.view.View.GONE
+        binding.testProxyButton.visibility = android.view.View.GONE
+        binding.domainListsButton.visibility = android.view.View.GONE
+        binding.strategyButton.visibility = android.view.View.GONE
 
-        if (!PermissionUtils.hasNotificationPermission(this)) {
-            PermissionUtils.requestNotificationPermission(this, 1)
+        val filter = IntentFilter(RobloxMasqueVpnService.ACTION_STATE)
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(stateReceiver, filter, Context.RECEIVER_NOT_EXPORTED)
+        else @Suppress("DEPRECATION") registerReceiver(stateReceiver, filter)
+        renderState(getSharedPreferences("roblox_masque_state", MODE_PRIVATE).getBoolean("running", false))
+    }
+
+    private fun connect() {
+        val installed = try {
+            packageManager.getApplicationInfo("com.roblox.client", 0)
+            true
+        } catch (_: PackageManager.NameNotFoundException) { false }
+        if (!installed) {
+            Toast.makeText(this, R.string.roblox_not_installed, Toast.LENGTH_LONG).show()
+            return
         }
+        val prepare = VpnService.prepare(this)
+        if (prepare != null) vpnPermission.launch(prepare) else startMasqueService()
+    }
+
+    private fun startMasqueService() {
+        val intent = Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START)
+        ContextCompat.startForegroundService(this, intent)
+        binding.statusText.setText(R.string.vpn_disconnected)
+    }
+
+    private fun stopMasqueService() {
+        startService(Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_STOP))
+        renderState(false)
+    }
+
+    private fun renderState(connected: Boolean) {
+        binding.statusText.setText(if (connected) R.string.vpn_connected else R.string.vpn_disconnected)
+        binding.proxyAddress.setText(R.string.roblox_scope_status)
+        binding.robloxModeState.setText(if (connected) R.string.roblox_profile_active else R.string.roblox_profile_inactive)
+        binding.statusButtonIcon.setImageResource(R.drawable.ic_power)
+        val color = if (connected) 0xFF167C75.toInt() else 0xFF263C55.toInt()
+        binding.statusButtonCard.setCardBackgroundColor(color)
     }
 
     override fun onResume() {
         super.onResume()
-        val masqueRunning = getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
-            .getBoolean("running", false)
-        setStatus(if (masqueRunning) AppStatus.Running else AppStatus.Halted, Mode.VPN)
-        updateStatus()
-        // Strategy controls intentionally removed.
-        binding.robloxModeState?.setText(
-            if (RobloxProfile.isEnabled(this)) R.string.roblox_profile_active
-            else R.string.roblox_profile_inactive
-        )
+        renderState(getSharedPreferences("roblox_masque_state", MODE_PRIVATE).getBoolean("running", false))
     }
 
     override fun onDestroy() {
+        runCatching { unregisterReceiver(stateReceiver) }
         super.onDestroy()
-        unregisterReceiver(receiver)
-    }
-
-    override fun onRequestPermissionsResult(
-        requestCode: Int,
-        permissions: Array<out String>,
-        grantResults: IntArray
-    ) {
-        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
-
-        if (requestCode == 1) {
-            requestBatteryOptimization()
-        }
-    }
-
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean = false
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean = super.onOptionsItemSelected(item)
-
-    private fun showDiagnostics() {
-        val report = DiagnosticUtils.buildReport(this)
-        val padding = (24 * resources.displayMetrics.density).toInt()
-
-        val textView = TextView(this).apply {
-            text = report
-            setPadding(padding, padding / 2, padding, padding / 2)
-        }
-
-        val scrollView = ScrollView(this).apply {
-            addView(textView)
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.diagnostics)
-            .setView(scrollView)
-            .setPositiveButton(R.string.diagnostic_copy) { _, _ ->
-                ClipboardUtils.copy(this, report, getString(R.string.diagnostics))
-            }
-            .setNegativeButton(android.R.string.cancel, null)
-            .create()
-
-        dialog.setOnShowListener {
-            val copyButton = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            val cancelButton = dialog.getButton(AlertDialog.BUTTON_NEGATIVE)
-            copyButton.nextFocusLeftId = cancelButton.id
-            copyButton.nextFocusRightId = cancelButton.id
-            cancelButton.nextFocusLeftId = copyButton.id
-            cancelButton.nextFocusRightId = copyButton.id
-            copyButton.requestFocus()
-        }
-        dialog.show()
-    }
-
-    private fun start() {
-        if (!RobloxProfile.isInstalled(this)) {
-            Toast.makeText(this, R.string.roblox_not_installed, Toast.LENGTH_LONG).show()
-            return
-        }
-        RobloxProfile.enforce(this)
-        binding.robloxModeState?.setText(R.string.roblox_profile_active)
-        val intentPrepare = VpnService.prepare(this)
-        if (intentPrepare != null) {
-            vpnRegister.launch(intentPrepare)
-        } else {
-            ContextCompat.startForegroundService(this, Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START))
-        }
-    }
-
-    private fun stop() {
-        startService(Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_STOP))
-    }
-
-    private fun updateStatus() {
-        val (status, mode) = appStatus
-
-        Log.i(TAG, "Updating status: $status, $mode")
-
-        binding.proxyAddress.setText(R.string.roblox_scope_status)
-
-        when (status) {
-            AppStatus.Halted -> {
-                val typedValue = android.util.TypedValue()
-                theme.resolveAttribute(android.R.attr.colorPrimary, typedValue,true)
-                binding.statusButtonCard.setCardBackgroundColor(typedValue.data)
-                binding.statusButtonIcon.clearColorFilter()
-
-                binding.statusText.setText(R.string.vpn_disconnected)
-            }
-
-            AppStatus.Running -> {
-                binding.statusButtonCard.setCardBackgroundColor(ContextCompat.getColor(this, R.color.green_active))
-                binding.statusButtonIcon.setColorFilter(ContextCompat.getColor(this, android.R.color.white))
-
-                when (mode) {
-                    Mode.VPN -> {
-                        binding.statusText.setText(R.string.vpn_connected)
-                    }
-
-                    Mode.Proxy -> {
-                        binding.statusText.setText(R.string.proxy_up)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun updateStrategyButton() = Unit
-
-    private fun showStrategyPicker() {
-        val pinned = historyUtils.getPinnedHistory()
-
-        if (pinned.isEmpty()) {
-            Toast.makeText(this, R.string.main_strategy_no_pinned, Toast.LENGTH_SHORT).show()
-            return
-        }
-
-        val adapter = object : ArrayAdapter<Command>(
-            this,
-            R.layout.item_main_strategy,
-            pinned
-        ) {
-            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
-                val view = convertView ?: layoutInflater.inflate(
-                    R.layout.item_main_strategy,
-                    parent,
-                    false
-                )
-
-                val command = getItem(position)!!
-
-                val nameView = view.findViewById<TextView>(R.id.strategyName)
-                val textView = view.findViewById<TextView>(R.id.strategyText)
-                val dividerView = view.findViewById<View>(R.id.strategyDivider)
-
-                val name = command.name?.takeIf { it.isNotBlank() }
-
-                if (name != null) {
-                    nameView.visibility = View.VISIBLE
-                    nameView.text = name
-                    textView.maxLines = 2
-                } else {
-                    nameView.visibility = View.GONE
-                    textView.maxLines = 3
-                }
-
-                textView.text = command.text
-                dividerView.visibility = if (position == count - 1) View.GONE else View.VISIBLE
-
-                return view
-            }
-        }
-
-        val listView = ListView(this).apply {
-            divider = null
-            setPadding(0, (10 * resources.displayMetrics.density).toInt(), 0, 0)
-            this.adapter = adapter
-        }
-
-        val dialog = AlertDialog.Builder(this)
-            .setTitle(getString(R.string.main_strategy_picker))
-            .setView(listView)
-            .setNegativeButton(getString(android.R.string.cancel), null)
-            .create()
-
-        listView.setOnItemClickListener { _, _, position, _ ->
-            applyStrategy(pinned[position].text)
-            dialog.dismiss()
-        }
-
-        dialog.show()
-    }
-
-    private fun applyStrategy(commandText: String) {
-        getPreferences().edit { putString("byedpi_cmd_args", commandText) }
-
-        updateStrategyButton()
-
-        if (appStatus.first == AppStatus.Running) {
-            val mode = getPreferences().mode()
-            if (mode == Mode.VPN && VpnService.prepare(this) != null) {
-                return
-            }
-
-            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    private fun requestBatteryOptimization() {
-        val preferences = getPreferences()
-        val alreadyRequested = preferences.getBoolean(BATTERY_OPTIMIZATION_REQUESTED, false)
-
-        if (!alreadyRequested && !PermissionUtils.isBatteryOptimizationDisabled(this)) {
-            PermissionUtils.requestBatteryOptimization(this)
-            preferences.edit { putBoolean(BATTERY_OPTIMIZATION_REQUESTED, true) }
-        }
     }
 }
