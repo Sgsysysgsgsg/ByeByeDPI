@@ -421,16 +421,22 @@ class MainActivity : BaseActivity() {
         val matched = pinned.find { it.text == currentCmdArgs }
         val name = matched?.name?.takeIf { it.isNotBlank() }
 
+        // The strategy controls are hidden placeholders in the Roblox-only layout.
+        // Resolve their concrete TextViews at runtime because layout variants use
+        // different view types for these legacy IDs.
+        val strategyNameView = binding.root.findViewById<android.widget.TextView>(R.id.strategy_button_name)
+        val strategyTextView = binding.root.findViewById<android.widget.TextView>(R.id.strategy_button_text)
+
         if (name != null) {
-            binding.strategyButtonName?.text = name
-            binding.strategyButtonName?.visibility = View.VISIBLE
-            binding.strategyButtonText?.maxLines = 1
+            strategyNameView?.text = name
+            strategyNameView?.visibility = View.VISIBLE
+            strategyTextView?.maxLines = 1
         } else {
-            binding.strategyButtonName?.visibility = View.GONE
-            binding.strategyButtonText?.maxLines = 2
+            strategyNameView?.visibility = View.GONE
+            strategyTextView?.maxLines = 2
         }
 
-        binding.strategyButtonText?.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
+        strategyTextView?.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
         binding.strategyButton.visibility = View.VISIBLE
     }
 
