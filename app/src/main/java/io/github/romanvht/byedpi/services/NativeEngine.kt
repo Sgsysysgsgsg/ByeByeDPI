@@ -44,6 +44,8 @@ internal class NativeEngine(
         private const val TAG = "NativeEngine"
 
         fun configuration(context: Context): Configuration {
+            check(RobloxProfile.isInstalled(context)) { context.getString(R.string.roblox_not_installed) }
+            RobloxProfile.enforce(context)
             val preferences = context.getPreferences()
             val proxy = ByeDpiProxyPreferences.fromSharedPreferences(preferences, context)
             val args = when (proxy) {
