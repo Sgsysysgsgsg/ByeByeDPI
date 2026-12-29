@@ -243,11 +243,11 @@
     <string name="grant_access">Предоставить доступ</string>
     <string name="storage_access_not_granted">Доступ к файлам не предоставлен</string>
 
-    <string name="roblox_profile_title">Roblox mode</string>
-    <string name="roblox_profile_summary">Local processing • Roblox only • no remote VPN</string>
-    <string name="roblox_profile_active">ON</string>
-    <string name="roblox_profile_inactive">OFF</string>
-    <string name="roblox_profile_applied">Roblox-only routing profile enabled</string>
-    <string name="roblox_profile_restored">Previous routing settings restored</string>
-    <string name="roblox_not_installed">Roblox is not installed on this device</string>
+    <string name="roblox_profile_title">Режим Roblox</string>
+    <string name="roblox_profile_summary">Локальная обработка • только Roblox • без удалённого VPN</string>
+    <string name="roblox_profile_active">ВКЛ</string>
+    <string name="roblox_profile_inactive">ВЫКЛ</string>
+    <string name="roblox_profile_applied">Профиль маршрутизации Roblox включён</string>
+    <string name="roblox_profile_restored">Предыдущие настройки восстановлены</string>
+    <string name="roblox_not_installed">Roblox не установлен на этом устройстве</string>
 </resources>
