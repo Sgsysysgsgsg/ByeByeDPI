@@ -20,6 +20,7 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.Log
 import androidx.core.content.ContextCompat
+import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.core.ByeDpiProxyCmdPreferences
 import io.github.romanvht.byedpi.core.ByeDpiProxyPreferences
 import io.github.romanvht.byedpi.core.ByeDpiProxyUIPreferences
