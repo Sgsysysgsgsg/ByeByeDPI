@@ -4,13 +4,9 @@ import android.content.Context
 import android.content.pm.PackageManager
 import androidx.core.content.edit
 
-/**
- * Reversible on-device routing profile for Roblox.
- * No remote VPN, proxy endpoint, IP masking, or location change is provided.
- */
+/** Enforces Android app-scoped VPN routing for Roblox only. */
 object RobloxProfile {
     const val PACKAGE_NAME = "com.roblox.client"
-
     private const val KEY_ACTIVE = "roblox_profile_active"
     private const val KEY_PREVIOUS_MODE = "roblox_profile_previous_mode"
     private const val KEY_PREVIOUS_APP_LIST_TYPE = "roblox_profile_previous_app_list_type"
@@ -19,20 +15,19 @@ object RobloxProfile {
     fun isInstalled(context: Context): Boolean = try {
         context.packageManager.getApplicationInfo(PACKAGE_NAME, 0)
         true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
-    }
+    } catch (_: PackageManager.NameNotFoundException) { false }
 
-    fun isEnabled(context: Context): Boolean =
-        context.getPreferences().getBoolean(KEY_ACTIVE, false)
+    fun isEnabled(context: Context): Boolean = context.getPreferences().getBoolean(KEY_ACTIVE, false)
 
-    fun apply(context: Context) {
+    /** Save prior routing choices once, then enforce Roblox-only VPN mode every time. */
+    fun enforce(context: Context) {
         val prefs = context.getPreferences()
-        if (isEnabled(context)) return
         prefs.edit {
-            putString(KEY_PREVIOUS_MODE, prefs.getString("byedpi_mode", "vpn") ?: "vpn")
-            putString(KEY_PREVIOUS_APP_LIST_TYPE, prefs.getString("applist_type", "disable") ?: "disable")
-            putStringSet(KEY_PREVIOUS_APPS, prefs.getStringSet("selected_apps", emptySet())?.toSet() ?: emptySet())
+            if (!prefs.getBoolean(KEY_ACTIVE, false)) {
+                putString(KEY_PREVIOUS_MODE, prefs.getString("byedpi_mode", "vpn") ?: "vpn")
+                putString(KEY_PREVIOUS_APP_LIST_TYPE, prefs.getString("applist_type", "disable") ?: "disable")
+                putStringSet(KEY_PREVIOUS_APPS, prefs.getStringSet("selected_apps", emptySet())?.toSet() ?: emptySet())
+            }
             putBoolean(KEY_ACTIVE, true)
             putString("byedpi_mode", "vpn")
             putString("applist_type", "whitelist")
