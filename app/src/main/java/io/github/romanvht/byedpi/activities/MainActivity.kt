@@ -149,7 +149,6 @@ class MainActivity : BaseActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setupToolbar()
-        binding.toolbar.title = getString(R.string.app_name)
 
         historyUtils = HistoryUtils(this)
 
@@ -250,7 +249,7 @@ class MainActivity : BaseActivity() {
         ServiceManager.refresh(this)
         updateStatus()
         updateStrategyButton()
-        binding.robloxModeState.setText(
+        binding.robloxModeState?.setText(
             if (RobloxProfile.isEnabled(this)) R.string.roblox_profile_active
             else R.string.roblox_profile_inactive
         )
@@ -354,7 +353,7 @@ class MainActivity : BaseActivity() {
             return
         }
         RobloxProfile.enforce(this)
-        binding.robloxModeState.setText(R.string.roblox_profile_active)
+        binding.robloxModeState?.setText(R.string.roblox_profile_active)
         if (TestService.isRunning) {
             Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
             return
@@ -423,15 +422,15 @@ class MainActivity : BaseActivity() {
         val name = matched?.name?.takeIf { it.isNotBlank() }
 
         if (name != null) {
-            binding.strategyButtonName.text = name
-            binding.strategyButtonName.visibility = View.VISIBLE
-            binding.strategyButtonText.maxLines = 1
+            binding.strategyButtonName?.text = name
+            binding.strategyButtonName?.visibility = View.VISIBLE
+            binding.strategyButtonText?.maxLines = 1
         } else {
-            binding.strategyButtonName.visibility = View.GONE
-            binding.strategyButtonText.maxLines = 2
+            binding.strategyButtonName?.visibility = View.GONE
+            binding.strategyButtonText?.maxLines = 2
         }
 
-        binding.strategyButtonText.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
+        binding.strategyButtonText?.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
         binding.strategyButton.visibility = View.VISIBLE
     }
 
