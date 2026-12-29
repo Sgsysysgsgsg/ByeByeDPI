@@ -196,7 +196,10 @@ class MainActivity : BaseActivity() {
         binding.domainListsButton.visibility = View.GONE
         binding.strategyButton.visibility = View.GONE
 
-        if (!PermissionUtils.hasNotificationPermission(this)) {\n            PermissionUtils.requestNotificationPermission(this, 1)\n        }\n    }
+        if (!PermissionUtils.hasNotificationPermission(this)) {
+            PermissionUtils.requestNotificationPermission(this, 1)
+        }
+    }
 
     override fun onResume() {
         super.onResume()
@@ -228,7 +231,10 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean = false\n\n    override fun onOptionsItemSelected(item: MenuItem): Boolean = super.onOptionsItemSelected(item)\n
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean = false
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = super.onOptionsItemSelected(item)
+
     private fun showDiagnostics() {
         val report = DiagnosticUtils.buildReport(this)
         val padding = (24 * resources.displayMetrics.density).toInt()
@@ -316,7 +322,8 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun updateStrategyButton() = Unit\n
+    private fun updateStrategyButton() = Unit
+
     private fun showStrategyPicker() {
         val pinned = historyUtils.getPinnedHistory()
 
