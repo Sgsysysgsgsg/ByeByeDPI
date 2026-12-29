@@ -44,7 +44,6 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
         const val ACTION_STATE = "com.eyad.robloxunblock.STATE"
         const val EXTRA_RUNNING = "running"
         const val EXTRA_ERROR = "error"
-        const val EXTRA_LAUNCH_ROBLOX = "launch_roblox"
         private const val ROBLOX_PACKAGE = "com.roblox.client"
     }
 
@@ -178,7 +177,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
                                 if (!connected) {
                                     connected = true
                                     setMasqueRunning(true)
-                                    broadcastState(true, null, launchRoblox = true)
+                                    broadcastState(true, null)
                                 }
                                 promoteForeground("WARP MASQUE connected • Roblox only")
                             }
@@ -209,11 +208,10 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
         }
     }
 
-    private fun broadcastState(running: Boolean, error: String?, launchRoblox: Boolean = false) {
+    private fun broadcastState(running: Boolean, error: String?) {
         setMasqueRunning(running)
         sendBroadcast(Intent(ACTION_STATE).setPackage(packageName)
-            .putExtra(EXTRA_RUNNING, running).putExtra(EXTRA_ERROR, error)
-            .putExtra(EXTRA_LAUNCH_ROBLOX, launchRoblox))
+            .putExtra(EXTRA_RUNNING, running).putExtra(EXTRA_ERROR, error))
     }
 
     private fun stopTunnel() {
