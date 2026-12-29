@@ -376,7 +376,6 @@ class MainActivity : BaseActivity() {
 
         Log.i(TAG, "Updating status: $status, $mode")
 
-        val preferences = getPreferences()
         binding.proxyAddress.setText(R.string.roblox_scope_status)
 
         when (status) {
@@ -386,15 +385,7 @@ class MainActivity : BaseActivity() {
                 binding.statusButtonCard.setCardBackgroundColor(typedValue.data)
                 binding.statusButtonIcon.clearColorFilter()
 
-                when (preferences.mode()) {
-                    Mode.VPN -> {
-                        binding.statusText.setText(R.string.vpn_disconnected)
-                    }
-
-                    Mode.Proxy -> {
-                        binding.statusText.setText(R.string.proxy_down)
-                    }
-                }
+                binding.statusText.setText(R.string.vpn_disconnected)
             }
 
             AppStatus.Running -> {
