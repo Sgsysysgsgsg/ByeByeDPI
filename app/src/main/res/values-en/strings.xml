@@ -242,4 +242,12 @@
     <string name="file_picker_unavailable">The device has no system file picker. Grant the app file access to continue.</string>
     <string name="grant_access">Grant access</string>
     <string name="storage_access_not_granted">File access was not granted</string>
+
+    <string name="roblox_profile_title">Roblox mode</string>
+    <string name="roblox_profile_summary">Local processing • Roblox only • no remote VPN</string>
+    <string name="roblox_profile_active">ON</string>
+    <string name="roblox_profile_inactive">OFF</string>
+    <string name="roblox_profile_applied">Roblox-only routing profile enabled</string>
+    <string name="roblox_profile_restored">Previous routing settings restored</string>
+    <string name="roblox_not_installed">Roblox is not installed on this device</string>
 </resources>
