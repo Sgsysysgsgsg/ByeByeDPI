@@ -127,8 +127,21 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
             val ip4 = identityInfo?.ipv4 ?: "172.16.0.2"
             val ip6 = identityInfo?.ipv6
             val builder = Builder()
-                .setSession("Roblox Unblock • WARP MASQUE")
+                .setSession("RbxLink • Cloudflare WARP MASQUE")
                 .setMtu(1280)
+                .setBlocking(false)
+
+            // Keep the MASQUE control/transport sockets on the physical network,
+            // not on the VPN being created. The native engine additionally calls
+            // protectAndBindSocket() for each socket and rebinds on network changes.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP_MR1) {
+                networkMonitor.currentUnderlyingNetwork()?.let { underlying ->
+                    runCatching { builder.setUnderlyingNetworks(arrayOf(underlying)) }
+                        .onFailure { Log.w(TAG, "Could not set underlying network", it) }
+                }
+            }
+
+            builder
                 .addAddress(InetAddress.getByName(ip4), 32)
                 .addDnsServer("1.1.1.1")
                 .addDnsServer("1.0.0.1")
