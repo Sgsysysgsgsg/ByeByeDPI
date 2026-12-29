@@ -1,65 +1,25 @@
-<div align="center">
-  <p>
-    <img src="https://github.com/romanvht/ByeDPIAndroid/raw/master/.github/images/app.svg" alt="Логотип ByeDPI" width="200" />
-  </p>
-  <h1>ByeByeDPI Android</h1>
-  <p>
-    Русский |
-    <a href="README-en.md">English</a> |
-    <a href="README-tr.md">Türkçe</a>
-  </p>
-  <p>
-    <a href="https://github.com/romanvht/ByeByeDPI/releases/latest"><img src="https://img.shields.io/github/v/release/romanvht/ByeByeDPI" alt="Latest Release" /></a>
-    <a href="https://github.com/romanvht/ByeByeDPI/releases"><img src="https://img.shields.io/github/downloads/romanvht/ByeByeDPI/total" alt="Downloads" /></a>
-    <a href="https://github.com/romanvht/ByeByeDPI/blob/master/LICENSE"><img src="https://img.shields.io/github/license/romanvht/ByeByeDPI" alt="License" /></a>
-    <a href="https://github.com/romanvht/ByeByeDPI"><img src="https://img.shields.io/github/languages/code-size/romanvht/ByeByeDPI" alt="GitHub code size in bytes"/></a>
-  </p>
-</div>
+# Roblox Unblock
 
-Приложение для Android, которое локально запускает ByeDPI и перенаправляет весь трафик через него.
+A standalone Android client that routes **Roblox only** through Cloudflare WARP using MASQUE / CONNECT-IP.
 
-Для стабильной работы может потребоваться изменить настройки. Подробнее о различных настройках можно прочитать в [документации ByeDPI](https://github.com/hufrea/byedpi/blob/main/README.md).
+- Android `VpnService` creates the local TUN interface.
+- The Android per-app allowlist contains only `com.roblox.client`.
+- Other applications continue using the device's normal network.
+- WARP identity is encrypted with Android Keystore.
+- No Telegram, MTProto, SOCKS5, Workers, ByeDPI, HEV, or alternate proxy mode is part of the product runtime or UI.
+- WARP selects its network location automatically; there is no country picker.
 
-Приложение не является VPN. Оно использует VPN-режим на Android для перенаправления трафика, но не передает ничего на удаленный сервер. Оно не шифрует трафик и не скрывает ваш IP-адрес.
+Architecture: Roblox → Android TUN → Rust MASQUE engine → Cloudflare WARP edge.
 
-У приложения есть единственный официальный сайт -> https://byebyedpi.xyz
+The TUN and engine run locally on Android, but the encrypted WARP tunnel requires connectivity to Cloudflare. It is not an offline local proxy.
 
----
-
-### Возможности
-* Автозапуск сервиса при старте устройства
-* Сохранение списков параметров командной строки
-* Улучшена совместимость с Android TV/BOX
-* Раздельное туннелирование приложений
-* Импорт/экспорт настроек
-
-### Использование
-* Для работы автозапуска активируйте пункт в настройках.
-* Рекомендуется подключится один раз к VPN, чтобы принять запрос.
-* После этого, при загрузке устройства, приложение автоматически запустит сервис в зависимости от настроек (VPN/Proxy)
-* Комплексная инструкция от комьюнити [ByeByeDPI-Manual](https://byebyedpi.xyz)
-
-### Сборка
-1. Клонируйте репозиторий с сабмодулями:
+## Build
 ```bash
-git clone --recurse-submodules
+git clone --recurse-submodules https://github.com/Sgsysysgsgsg/ByeByeDPI.git
+./gradlew --no-daemon assembleDebug
 ```
-2. Запустите скрипт сборки из корня репозитория:
-```bash
-./gradlew assembleRelease
-```
-3. APK будет в `app/build/outputs/apk/release/`
 
-> P.S.: hev_socks5_tunnel не соберется под Windows, вам нужно будет использовать WSL
+## Attribution
+This is an independently branded derivative. Upstream copyright notices and license terms for the MASQUE engine and dependencies remain applicable. The upstream Mirrly project is GPL-3.0; included MASQUE components also contain MIT-licensed usque-derived code. Branding changes do not remove attribution or source-distribution obligations.
 
-### Хеш подписи
-SHA-256:
-`77:45:10:75:AC:EA:40:64:06:47:5D:74:D4:59:88:3A:49:A6:40:51:FA:F3:2E:42:F7:18:F3:F9:77:7A:8D:FB`
-
-### Зависимости
-- [ByeDPI](https://github.com/hufrea/byedpi)
-- [hev-socks5-tunnel](https://github.com/heiher/hev-socks5-tunnel)
-
-### Благодарность
-- [hufrea](https://github.com/hufrea) - за [ByeDPI](https://github.com/hufrea/byedpi)
-- [dovecoteescapee](https://github.com/dovecoteescapee) - за изначальную реализацию [ByeDPIAndroid](https://github.com/dovecoteescapee/ByeDPIAndroid)
+A successful build proves compilation and packaging only. Real WARP registration, tunnel connectivity, Roblox gameplay, and app-only traffic isolation require physical-device testing.

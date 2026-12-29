@@ -149,7 +149,7 @@ class MainActivity : BaseActivity() {
         setContentView(binding.root)
         setupToolbar()
 
-        historyUtils = HistoryUtils(this)
+        // Legacy strategy history is not part of Roblox Unblock.
 
         val intentFilter = IntentFilter().apply {
             addAction(STARTED_BROADCAST)
@@ -188,60 +188,16 @@ class MainActivity : BaseActivity() {
         }
 
         binding.settingsButton.setOnClickListener {
-            if (TestService.isRunning) {
-                Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (appStatus.first == AppStatus.Running) {
-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val intent = Intent(this, SettingsActivity::class.java)
-            startActivity(intent)
+            AlertDialog.Builder(this).setTitle("Roblox Unblock")
+                .setMessage("Cloudflare WARP MASQUE routes Roblox only. Other apps stay on your normal connection. WARP selects its network location automatically.")
+                .setPositiveButton(android.R.string.ok, null).show()
         }
+        binding.editorButton.visibility = View.GONE
+        binding.testProxyButton.visibility = View.GONE
+        binding.domainListsButton.visibility = View.GONE
+        binding.strategyButton.visibility = View.GONE
 
-        binding.editorButton.setOnClickListener {
-            val useCmdSettings = false
-
-            if (!useCmdSettings && appStatus.first == AppStatus.Running) {
-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val intent = Intent(this, SettingsActivity::class.java)
-            intent.putExtra("open_fragment", if (useCmdSettings) "cmd" else "ui")
-            startActivity(intent)
-        }
-
-        binding.testProxyButton.setOnClickListener {
-            startActivity(Intent(this, TestActivity::class.java))
-        }
-
-        binding.domainListsButton.setOnClickListener {
-            val intent = Intent(this, TestSettingsActivity::class.java)
-            intent.putExtra("open_fragment", "domain_lists")
-            startActivity(intent)
-        }
-
-        binding.strategyButton.setOnClickListener {
-            showStrategyPicker()
-        }
-
-        if (!PermissionUtils.hasNotificationPermission(this)) {
-            PermissionUtils.requestNotificationPermission(this, 1)
-        } else {
-            requestBatteryOptimization()
-        }
-
-        if (!TestService.isRunning && getPreferences().getBoolean("auto_connect", false) &&
-            appStatus.first != AppStatus.Running) {
-            this.start()
-        }
-
-        ShortcutUtils.update(this)
-    }
+        if (!PermissionUtils.hasNotificationPermission(this)) {\n            PermissionUtils.requestNotificationPermission(this, 1)\n        }\n    }
 
     override fun onResume() {
         super.onResume()
@@ -249,7 +205,7 @@ class MainActivity : BaseActivity() {
             .getBoolean("running", false)
         setStatus(if (masqueRunning) AppStatus.Running else AppStatus.Halted, Mode.VPN)
         updateStatus()
-        updateStrategyButton()
+        // Strategy controls intentionally removed.
         binding.robloxModeState?.setText(
             if (RobloxProfile.isEnabled(this)) R.string.roblox_profile_active
             else R.string.roblox_profile_inactive
@@ -273,47 +229,7 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    override fun onCreateOptionsMenu(menu: Menu?): Boolean {
-        menuInflater.inflate(R.menu.menu_main, menu)
-        return true
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        return when (item.itemId) {
-            R.id.action_diagnostics -> {
-                showDiagnostics()
-                true
-            }
-
-            R.id.action_save_logs -> {
-                val intent = Intent(this, FileActivity::class.java)
-                intent.putExtra(FileActivity.EXTRA_MODE, FileActivity.MODE_CREATE)
-                intent.putExtra(FileActivity.EXTRA_TYPE, FileActivity.TYPE_LOGS)
-                logsRegister.launch(intent)
-                true
-            }
-
-            R.id.action_close_app -> {
-                TestService.stop()
-                lifecycleScope.launch {
-                    try {
-                        TestService.awaitStopped()
-                        stopService(Intent(this@MainActivity, RobloxMasqueVpnService::class.java))
-                    } catch (exception: Exception) {
-                        Log.e(TAG, "Failed to stop service before closing", exception)
-                        return@launch
-                    }
-                    finishAffinity()
-                    android.os.Process.killProcess(android.os.Process.myPid())
-                    exitProcess(0)
-                }
-                true
-            }
-
-            else -> super.onOptionsItemSelected(item)
-        }
-    }
-
+    override fun onCreateOptionsMenu(menu: Menu?): Boolean = false\n\n    override fun onOptionsItemSelected(item: MenuItem): Boolean = super.onOptionsItemSelected(item)\n
     private fun showDiagnostics() {
         val report = DiagnosticUtils.buildReport(this)
         val padding = (24 * resources.displayMetrics.density).toInt()
@@ -355,10 +271,6 @@ class MainActivity : BaseActivity() {
         }
         RobloxProfile.enforce(this)
         binding.robloxModeState?.setText(R.string.roblox_profile_active)
-        if (TestService.isRunning) {
-            Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
-            return
-        }
         val intentPrepare = VpnService.prepare(this)
         if (intentPrepare != null) {
             vpnRegister.launch(intentPrepare)
@@ -405,42 +317,7 @@ class MainActivity : BaseActivity() {
         }
     }
 
-    private fun updateStrategyButton() {
-        val useCmdSettings = getPreferences().getCmdEnable()
-
-        if (!useCmdSettings) {
-            binding.cmdButtonsRow.visibility = View.GONE
-            binding.strategyButton.visibility = View.GONE
-            return
-        }
-
-        binding.cmdButtonsRow.visibility = View.VISIBLE
-
-        val pinned = historyUtils.getPinnedHistory()
-        val currentCmdArgs = getPreferences().getCmdArgs()
-
-        val matched = pinned.find { it.text == currentCmdArgs }
-        val name = matched?.name?.takeIf { it.isNotBlank() }
-
-        // The strategy controls are hidden placeholders in the Roblox-only layout.
-        // Resolve their concrete TextViews at runtime because layout variants use
-        // different view types for these legacy IDs.
-        val strategyNameView = binding.root.findViewById<android.widget.TextView>(R.id.strategy_button_name)
-        val strategyTextView = binding.root.findViewById<android.widget.TextView>(R.id.strategy_button_text)
-
-        if (name != null) {
-            strategyNameView?.text = name
-            strategyNameView?.visibility = View.VISIBLE
-            strategyTextView?.maxLines = 1
-        } else {
-            strategyNameView?.visibility = View.GONE
-            strategyTextView?.maxLines = 2
-        }
-
-        strategyTextView?.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
-        binding.strategyButton.visibility = View.VISIBLE
-    }
-
+    private fun updateStrategyButton() = Unit\n
     private fun showStrategyPicker() {
         val pinned = historyUtils.getPinnedHistory()
 

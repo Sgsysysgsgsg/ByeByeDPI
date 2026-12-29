@@ -2,7 +2,7 @@ name: Android build
 
 on:
   push:
-    branches: [ master, roblox-local-engine ]
+    branches: [ master, roblox-local-engine, roblox-unblock-independent ]
   pull_request:
     branches: [ master ]
 
@@ -36,6 +36,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: byebyedpi-roblox-local-debug
+          name: roblox-unblock-debug
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
