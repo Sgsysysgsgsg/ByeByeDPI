@@ -47,6 +47,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val destroyed = AtomicBoolean(false)
+    private val engineStarted = AtomicBoolean(false)
     @Volatile private var tun: ParcelFileDescriptor? = null
     @Volatile private var monitor: MasquePhysicalNetworkMonitor? = null
     private var startup: Job? = null
@@ -62,7 +63,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
             ACTION_STOP -> stopTunnel()
             ACTION_START, null -> {
                 promoteForeground("Preparing secure Roblox connection…")
-                if (startup?.isActive != true) startup = scope.launch { startTunnel() }
+                if (startup?.isActive != true && telemetry?.isActive != true) startup = scope.launch { startTunnel() }
             }
         }
         return START_NOT_STICKY
@@ -100,8 +101,10 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
             check(packageManager.getApplicationInfo(ROBLOX_PACKAGE, 0) != null) { "Roblox is not installed" }
             val cm = getSystemService(CONNECTIVITY_SERVICE) as ConnectivityManager
             val networkMonitor = MasquePhysicalNetworkMonitor(cm) { generation ->
-                runCatching { MasqueNativeEngine.nativeNotifyNetworkChanged(generation) }
-                runCatching { MasqueNativeEngine.nativeRequestRecovery() }
+                if (engineStarted.get()) {
+                    runCatching { MasqueNativeEngine.nativeNotifyNetworkChanged(generation) }
+                    runCatching { MasqueNativeEngine.nativeRequestRecovery() }
+                }
             }
             monitor = networkMonitor
             networkMonitor.start()
@@ -156,6 +159,9 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
                 val status = MasqueNativeEngine.getStatus()
                 status.errorMessage ?: "MASQUE engine start failed (code=$code)"
             }
+            engineStarted.set(true)
+            runCatching { MasqueNativeEngine.nativeNotifyNetworkChanged(networkMonitor.currentGeneration()) }
+            runCatching { MasqueNativeEngine.nativeRequestRecovery() }
 
             promoteForeground("Connecting to Cloudflare WARP…")
             telemetry = scope.launch {
@@ -234,6 +240,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
     }
 
     private fun stopNativeAndTun() {
+        engineStarted.set(false)
         runCatching { MasqueNativeEngine.nativeStopSession() }
         runCatching { tun?.close() }
         tun = null
