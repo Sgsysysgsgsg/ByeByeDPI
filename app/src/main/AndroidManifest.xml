@@ -30,7 +30,7 @@
         android:logo="@drawable/ic_roblox_unblock"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@drawable/ic_roblox_unblock"
-        android:banner="@drawable/ic_roblox_unblock"
+        android:banner="@mipmap/ic_banner"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.ByeDPI"
