@@ -19,8 +19,7 @@ import com.mirrly.tgproxy.service.masque.MasqueServiceCallback
 import com.mirrly.tgproxy.service.masque.MasqueSocketBinder
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.activities.MainActivity
-import io.github.romanvht.byedpi.data.AppStatus
-import io.github.romanvht.byedpi.data.Mode
+import io.github.romanvht.byedpi.data.*
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -183,7 +182,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
             stopNativeAndTun()
             setStatus(AppStatus.Halted, Mode.VPN)
             sendStatus(FAILED_BROADCAST)
-            stopForeground(STOP_FOREGROUND_REMOVE)
+            stopForeground(true)
             stopSelf()
         }
     }
