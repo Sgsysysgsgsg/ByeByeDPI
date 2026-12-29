@@ -15,17 +15,13 @@ android {
         applicationId = "com.eyad.robloxunblock"
         minSdk = 21
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0.0"
-
+        versionCode = 2
+        versionName = "1.0.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters.addAll(abis) }
     }
 
-    buildFeatures {
-        buildConfig = true
-        viewBinding = true
-    }
+    buildFeatures { buildConfig = true; viewBinding = true }
 
     buildTypes {
         release {
@@ -44,23 +40,21 @@ android {
         targetCompatibility = JavaVersion.VERSION_1_8
     }
 
-    kotlin {
-        compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) }
-    }
+    kotlin { compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) } }
 
     sourceSets {
         getByName("main") {
-            // Kotlin source filtering is configured on the Kotlin source set below.
             jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
         }
     }
 
-    // One installable APK containing the supported ABIs (no per-ABI APK matrix).
-    splits {
-        abi {
-            isEnable = false
+    packaging {
+        jniLibs {
+            excludes += setOf("**/libmirrlyengine.so", "**/libmirrlyvpn.so")
         }
     }
+
+    splits { abi { isEnable = false } }
 
     dependenciesInfo {
         includeInApk = false
@@ -68,8 +62,6 @@ android {
     }
 }
 
-// Keep only the app entry points and the MASQUE bridge. The legacy application
-// sources remain in the repository but are not part of this product build.
 kotlin.sourceSets.getByName("main").kotlin.apply {
     setSrcDirs(listOf("src/main/java"))
     include(
