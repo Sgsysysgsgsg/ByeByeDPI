@@ -28,7 +28,6 @@ import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.databinding.ActivityMainBinding
 import io.github.romanvht.byedpi.services.RobloxMasqueVpnService
-import io.github.romanvht.byedpi.services.ServiceManager
 import io.github.romanvht.byedpi.services.TestService
 import io.github.romanvht.byedpi.services.appStatus
 import io.github.romanvht.byedpi.utility.*
@@ -145,7 +144,6 @@ class MainActivity : BaseActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ServiceManager.refresh(this)
 
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
@@ -248,6 +246,9 @@ class MainActivity : BaseActivity() {
     override fun onResume() {
         super.onResume()
         ServiceManager.refresh(this)
+        val masqueRunning = getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
+            .getBoolean("running", false)
+        setStatus(if (masqueRunning) AppStatus.Running else AppStatus.Halted, Mode.VPN)
         updateStatus()
         updateStrategyButton()
         binding.robloxModeState?.setText(
@@ -298,7 +299,7 @@ class MainActivity : BaseActivity() {
                 lifecycleScope.launch {
                     try {
                         TestService.awaitStopped()
-                        ServiceManager.waitStop()
+                        stopService(Intent(this@MainActivity, RobloxMasqueVpnService::class.java))
                     } catch (exception: Exception) {
                         Log.e(TAG, "Failed to stop service before closing", exception)
                         return@launch

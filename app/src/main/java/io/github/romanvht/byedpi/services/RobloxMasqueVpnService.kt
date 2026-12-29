@@ -11,7 +11,6 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.Log
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import com.mirrly.tgproxy.service.masque.MasqueIdentityStore
 import com.mirrly.tgproxy.service.masque.MasqueNativeEngine
 import com.mirrly.tgproxy.service.masque.MasquePhysicalNetworkMonitor
@@ -28,7 +27,6 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.InetAddress
 import java.util.concurrent.atomic.AtomicBoolean
@@ -118,7 +116,7 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
                 }
                 identity = registered.identityJson
                 identityInfo = registered
-                MasqueIdentityStore.saveIdentityJson(this, identity!!)
+                check(MasqueIdentityStore.saveIdentityJson(this, identity!!)) { "Could not securely save WARP identity" }
             }
 
             val ip4 = identityInfo?.ipv4 ?: "172.16.0.2"
@@ -162,24 +160,41 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
             promoteForeground("Connecting to Cloudflare WARP…")
             telemetry = scope.launch {
                 var connected = false
-                while (isActive && !destroyed.get()) {
-                    val status = MasqueNativeEngine.getStatus()
-                    if (status.phase == "connected") {
-                        if (!connected) {
-                            connected = true
-                            setStatus(AppStatus.Running, Mode.VPN)
-                            sendStatus(STARTED_BROADCAST)
+                val connectDeadline = android.os.SystemClock.elapsedRealtime() + 60_000L
+                try {
+                    while (isActive && !destroyed.get()) {
+                        val status = MasqueNativeEngine.getStatus()
+                        when (status.phase) {
+                            "connected" -> {
+                                if (!connected) {
+                                    connected = true
+                                    setMasqueRunning(true)
+                                    setStatus(AppStatus.Running, Mode.VPN)
+                                    sendStatus(STARTED_BROADCAST)
+                                }
+                                promoteForeground("WARP MASQUE connected • Roblox only")
+                            }
+                            "error" -> throw IllegalStateException(status.errorMessage ?: "WARP engine reported an error")
+                            "disconnected" -> {
+                                if (connected) throw IllegalStateException("WARP tunnel disconnected")
+                                if (android.os.SystemClock.elapsedRealtime() > connectDeadline) {
+                                    throw IllegalStateException(status.errorMessage ?: "WARP connection timed out")
+                                }
+                            }
+                            else -> if (!connected && android.os.SystemClock.elapsedRealtime() > connectDeadline) {
+                                throw IllegalStateException("WARP connection timed out")
+                            }
                         }
-                        promoteForeground("WARP MASQUE connected • Roblox only")
-                    } else if (status.phase == "error" || status.phase == "disconnected") {
-                        if (status.phase == "error") throw IllegalStateException(status.errorMessage ?: "WARP disconnected")
+                        delay(1000)
                     }
-                    delay(1000)
+                } catch (t: Throwable) {
+                    if (isActive && !destroyed.get()) failTunnel(t)
                 }
             }
         } catch (t: Throwable) {
             Log.e(TAG, "WARP MASQUE startup failed", t)
             stopNativeAndTun()
+            setMasqueRunning(false)
             setStatus(AppStatus.Halted, Mode.VPN)
             sendStatus(FAILED_BROADCAST)
             stopForeground(true)
@@ -196,10 +211,26 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
         startup?.cancel()
         telemetry?.cancel()
         stopNativeAndTun()
+        setMasqueRunning(false)
         setStatus(AppStatus.Halted, Mode.VPN)
         sendStatus(STOPPED_BROADCAST)
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
+    }
+
+    private fun failTunnel(error: Throwable) {
+        Log.e(TAG, "WARP tunnel stopped", error)
+        stopNativeAndTun()
+        setMasqueRunning(false)
+        setStatus(AppStatus.Halted, Mode.VPN)
+        sendStatus(FAILED_BROADCAST)
+        stopForeground(true)
+        stopSelf()
+    }
+
+    private fun setMasqueRunning(running: Boolean) {
+        getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
+            .edit().putBoolean("running", running).apply()
     }
 
     private fun stopNativeAndTun() {
@@ -214,6 +245,8 @@ class RobloxMasqueVpnService : VpnService(), MasqueServiceCallback {
 
     override fun onDestroy() {
         destroyed.set(true)
+        setMasqueRunning(false)
+        setStatus(AppStatus.Halted, Mode.VPN)
         startup?.cancel()
         telemetry?.cancel()
         stopNativeAndTun()
