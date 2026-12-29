@@ -245,7 +245,6 @@ class MainActivity : BaseActivity() {
 
     override fun onResume() {
         super.onResume()
-        ServiceManager.refresh(this)
         val masqueRunning = getSharedPreferences("roblox_masque_state", MODE_PRIVATE)
             .getBoolean("running", false)
         setStatus(if (masqueRunning) AppStatus.Running else AppStatus.Halted, Mode.VPN)
@@ -517,8 +516,7 @@ class MainActivity : BaseActivity() {
                 return
             }
 
-            ServiceManager.restart(this, mode)
-            Toast.makeText(this, R.string.service_restart, Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
         }
     }
 
