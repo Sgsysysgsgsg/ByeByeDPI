@@ -1,6 +1,6 @@
 <resources>
     <string name="byedpi_docs">https://github.com/hufrea/byedpi/blob/main/README.md</string>
-    <string name="app_name">Roblox Unblock</string>
+    <string name="app_name">RbxLink</string>
     <string name="cmd_documentation">Документация ByeDPI</string>
     <string name="toggle_connect">Вкл/Выкл</string>
     <string name="vpn_connect">Подключить</string>
@@ -38,7 +38,7 @@
     <string name="theme_settings">Тема</string>
     <string name="mode_setting">Режим</string>
     <string name="dbs_ip_setting">DNS</string>
-    <string name="byedpi_version">Roblox Unblock</string>
+    <string name="byedpi_version">RbxLink</string>
     <string name="bye_dpi_proxy_ip_setting">Прослушиваемый IP</string>
     <string name="byedpi_proxy_port_setting">Порт</string>
     <string name="byedpi_max_connections_setting">Максимальное к-во подключений</string>
@@ -55,7 +55,7 @@
     <string name="byedpi_tlsrec_enabled_setting">Разделить TLS запись</string>
     <string name="byedpi_tlsrec_position_setting">Позиция разделения TLS записи</string>
     <string name="byedpi_tlsrec_at_sni_setting">Разделить TLS запись в SNI</string>
-    <string name="version">Roblox Unblock</string>
+    <string name="version">RbxLink</string>
     <string name="source_code_link">Исходный код</string>
     <string name="byedpi_readme_link">Что все это значит?</string>
     <string name="failed_to_start">Не удалось запустить %1$s</string>
@@ -250,8 +250,8 @@
     <string name="roblox_profile_applied">Roblox-only routing enabled</string>
     <string name="roblox_profile_restored">Previous routing settings restored</string>
     <string name="roblox_not_installed">Roblox is not installed on this device</string>
-    <string name="roblox_brand_title">Roblox Unblock</string>
-    <string name="roblox_brand_subtitle">A focused connection tool for Roblox</string>
+    <string name="roblox_brand_title">RbxLink</string>
+    <string name="roblox_brand_subtitle">Private WARP tunnel for Roblox</string>
     <string name="roblox_scope_status">Only Roblox is routed through the local engine</string>
     <string name="roblox_connection_hint">Tap the power button to connect or disconnect. Other apps stay outside this tunnel.</string>
 </resources>

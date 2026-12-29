@@ -9,22 +9,17 @@ val abis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 android {
     namespace = "io.github.romanvht.byedpi"
-    //noinspection GradleDependency
     compileSdk = 36
 
     defaultConfig {
         applicationId = "com.eyad.robloxunblock"
         minSdk = 21
-        //noinspection OldTargetApi
         targetSdk = 34
         versionCode = 1
         versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-
-        ndk {
-            abiFilters.addAll(abis)
-        }
+        ndk { abiFilters.addAll(abis) }
     }
 
     buildFeatures {
@@ -34,13 +29,13 @@ android {
 
     buildTypes {
         release {
-            buildConfigField("String", "VERSION_NAME",  "\"${defaultConfig.versionName}\"")
+            buildConfigField("String", "VERSION_NAME", "\"\u0024{defaultConfig.versionName}\"")
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             isMinifyEnabled = true
             isShrinkResources = true
         }
         debug {
-            buildConfigField("String", "VERSION_NAME",  "\"${defaultConfig.versionName}-debug\"")
+            buildConfigField("String", "VERSION_NAME", "\"\u0024{defaultConfig.versionName}-debug\"")
         }
     }
 
@@ -50,46 +45,44 @@ android {
     }
 
     kotlin {
-        compilerOptions {
-            jvmTarget.set(JvmTarget.JVM_1_8)
-        }
+        compilerOptions { jvmTarget.set(JvmTarget.JVM_1_8) }
     }
 
     sourceSets {
         getByName("main") {
-            // Compile only the Roblox Unblock app and the MASQUE engine bridge.
-            java.include(
-                "io/github/romanvht/byedpi/activities/MainActivity.kt",
-                "io/github/romanvht/byedpi/services/RobloxMasqueVpnService.kt",
-                "com/mirrly/tgproxy/service/masque/MasqueIdentityStore.kt",
-                "com/mirrly/tgproxy/service/masque/MasqueNativeEngine.kt",
-                "com/mirrly/tgproxy/service/masque/MasqueRoutePlanner.kt",
-                "com/mirrly/tgproxy/service/masque/MasqueSocketBinding.kt"
-            )
+            // Kotlin source filtering is configured on the Kotlin source set below.
             jniLibs.srcDir("../third_party/Mirrly-TG-Proxy/app/src/main/jniLibs")
         }
     }
 
-    // https://android.izzysoft.de/articles/named/iod-scan-apkchecks?lang=en#blobs
-    dependenciesInfo {
-        // Disables dependency metadata when building APKs.
-        includeInApk = false
-        // Disables dependency metadata when building Android App Bundles.
-        includeInBundle = false
-    }
-
+    // One installable APK containing the supported ABIs (no per-ABI APK matrix).
     splits {
         abi {
-            isEnable = true
-            reset()
-            include(*abis.toTypedArray())
-            isUniversalApk = true
+            isEnable = false
         }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 }
 
+// Keep only the app entry points and the MASQUE bridge. The legacy application
+// sources remain in the repository but are not part of this product build.
+kotlin.sourceSets.getByName("main").kotlin.apply {
+    setSrcDirs(listOf("src/main/java"))
+    include(
+        "io/github/romanvht/byedpi/activities/MainActivity.kt",
+        "io/github/romanvht/byedpi/services/RobloxMasqueVpnService.kt",
+        "com/mirrly/tgproxy/service/masque/MasqueIdentityStore.kt",
+        "com/mirrly/tgproxy/service/masque/MasqueNativeEngine.kt",
+        "com/mirrly/tgproxy/service/masque/MasqueRoutePlanner.kt",
+        "com/mirrly/tgproxy/service/masque/MasqueSocketBinding.kt"
+    )
+}
+
 dependencies {
-    //noinspection GradleDependency
     implementation("androidx.core:core-ktx:1.17.0")
     implementation("androidx.fragment:fragment-ktx:1.8.9")
     implementation("androidx.appcompat:appcompat:1.7.1")
@@ -101,4 +94,3 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.3.0")
     androidTestImplementation("androidx.test.espresso:espresso-core:3.7.0")
 }
-
