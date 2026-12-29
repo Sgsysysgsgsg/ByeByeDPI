@@ -359,17 +359,11 @@ class MainActivity : BaseActivity() {
             Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
             return
         }
-        when (Mode.VPN) {
-            Mode.VPN -> {
-                val intentPrepare = VpnService.prepare(this)
-                if (intentPrepare != null) {
-                    vpnRegister.launch(intentPrepare)
-                } else {
-                    ServiceManager.start(this, Mode.VPN)
-                }
-            }
-
-            Mode.Proxy -> ServiceManager.start(this, Mode.Proxy)
+        val intentPrepare = VpnService.prepare(this)
+        if (intentPrepare != null) {
+            vpnRegister.launch(intentPrepare)
+        } else {
+            ServiceManager.start(this, Mode.VPN)
         }
     }
 
@@ -383,8 +377,6 @@ class MainActivity : BaseActivity() {
         Log.i(TAG, "Updating status: $status, $mode")
 
         val preferences = getPreferences()
-        val (ip, port) = preferences.getProxyIpAndPort()
-
         binding.proxyAddress.setText(R.string.roblox_scope_status)
 
         when (status) {
