@@ -363,7 +363,7 @@ class MainActivity : BaseActivity() {
         if (intentPrepare != null) {
             vpnRegister.launch(intentPrepare)
         } else {
-            ServiceManager.start(this, Mode.VPN)
+            ContextCompat.startForegroundService(this, Intent(this, RobloxMasqueVpnService::class.java).setAction(RobloxMasqueVpnService.ACTION_START))
         }
     }
 
